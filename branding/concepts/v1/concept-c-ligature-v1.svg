@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Ligature symbol</title>
+  <g id="symbol">
+    <path fill="#121417" d="M 33 186 V 118 A 56 56 0 0 1 145 118 V 138 A 22 22 0 1 0 167 116 V 82 A 56 56 0 1 1 111 138 V 118 A 22 22 0 0 0 67 118 V 186 A 8 8 0 0 1 59 194 H 41 A 8 8 0 0 1 33 186 Z"/>
+  </g>
+</svg>

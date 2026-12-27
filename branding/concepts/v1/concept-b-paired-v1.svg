@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Paired N symbol</title>
+  <g id="symbol">
+    <path fill="#121417" d="M 34 210 V 46 A 10 10 0 0 1 44 36 H 68 L 136 104 L 104 136 L 80 112 V 210 A 10 10 0 0 1 70 220 H 44 A 10 10 0 0 1 34 210 Z"/>
+    <path fill="#121417" d="M 222 46 V 210 A 10 10 0 0 1 212 220 H 188 L 120 152 L 152 120 L 176 144 V 46 A 10 10 0 0 1 186 36 H 212 A 10 10 0 0 1 222 46 Z"/>
+  </g>
+</svg>

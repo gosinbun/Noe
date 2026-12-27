@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" width="360" height="320" role="img" aria-labelledby="title">
+  <title id="title">Noe stacked logo (brushed silver)</title>
+  <g transform="translate(64.8, -14.2) scale(0.9)">
+  <g id="symbol">
+    <path fill="#DCE4EE" d="M 26.5 180 V 118 A 59.5 59.5 0 0 1 145.5 118 V 138 A 24.5 24.5 0 1 0 176.34 114.33 A 17.5 17.5 0 0 1 185.4 80.53 A 59.5 59.5 0 1 1 110.5 138 V 118 A 24.5 24.5 0 0 0 61.5 118 V 180 A 17.5 17.5 0 0 1 26.5 180 Z"/>
+  </g>
+  </g>
+  <g transform="translate(61.56, 200) scale(0.72)">
+  <g id="wordmark">
+    <path fill="#DCE4EE" d="M 0 0 H 20.5 V 16 C 29.5 2 40.5 -2 53 -2 C 78 -2 94 16 94 44 V 106 H 71.5 V 45.08 A 24.5 24.5 0 0 0 22.5 45.08 V 106 H 0 Z"/>
+    <path fill="#DCE4EE" fill-rule="evenodd" d="M 162 -2.5 A 52 55.5 0 1 1 162 108.5 A 52 55.5 0 1 1 162 -2.5 Z M 162 17.08 A 29.5 35.92 0 1 0 162 88.92 A 29.5 35.92 0 1 0 162 17.08 Z"/>
+    <path fill="#DCE4EE" fill-rule="evenodd" d="M 328.61 59.83 A 51 55.5 0 1 0 321.76 81.5 H 296.37 A 29.5 36.42 0 0 1 249.02 59.83 H 328.61 Z M 249.48 43.67 A 29.5 36.42 0 0 1 306.52 43.67 H 249.48 Z"/>
+  </g>
+  </g>
+</svg>

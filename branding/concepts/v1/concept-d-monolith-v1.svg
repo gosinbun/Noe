@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Monolith symbol</title>
+  <g id="symbol">
+    <path fill="#121417" fill-rule="evenodd" d="M 70 32 H 186 A 38 38 0 0 1 224 70 V 186 A 38 38 0 0 1 186 224 H 70 A 38 38 0 0 1 32 186 V 70 A 38 38 0 0 1 70 32 Z M 66 66 H 86 L 162 142 V 66 H 190 V 190 H 170 L 94 114 V 190 H 66 Z"/>
+  </g>
+</svg>

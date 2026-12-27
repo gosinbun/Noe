@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 401 256" width="401" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe wordmark (brushed silver)</title>
+  <g id="wordmark">
+    <path fill="#DCE4EE" d="M 36 75 H 56.5 V 91 C 65.5 77 76.5 73 89 73 C 114 73 130 91 130 119 V 181 H 107.5 V 120.08 A 24.5 24.5 0 0 0 58.5 120.08 V 181 H 36 Z"/>
+    <path fill="#DCE4EE" fill-rule="evenodd" d="M 198 72.5 A 52 55.5 0 1 1 198 183.5 A 52 55.5 0 1 1 198 72.5 Z M 198 92.08 A 29.5 35.92 0 1 0 198 163.93 A 29.5 35.92 0 1 0 198 92.08 Z"/>
+    <path fill="#DCE4EE" fill-rule="evenodd" d="M 364.61 134.82 A 51 55.5 0 1 0 357.76 156.5 H 332.37 A 29.5 36.42 0 0 1 285.02 134.82 H 364.61 Z M 285.48 118.67 A 29.5 36.42 0 0 1 342.52 118.67 H 285.48 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 256" width="608" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Ligature lockup</title>
+  <g transform="translate(16, 36) scale(0.72)">
+  <g id="symbol">
+    <path fill="#121417" d="M 33 186 V 118 A 56 56 0 0 1 145 118 V 138 A 22 22 0 1 0 167 116 V 82 A 56 56 0 1 1 111 138 V 118 A 22 22 0 0 0 67 118 V 186 A 8 8 0 0 1 59 194 H 41 A 8 8 0 0 1 33 186 Z"/>
+  </g>
+  </g>
+  <g id="wordmark">
+    <path fill="#121417" d="M 232 76 H 254 V 92 C 264 78 274 74 286 74 C 312 74 328 92 328 120 V 184 H 304 V 122 A 24 24 0 0 0 256 122 V 184 H 232 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 399 73.5 A 53 56.5 0 1 1 399 186.5 A 53 56.5 0 1 1 399 73.5 Z M 399 94.5 A 29 35.5 0 1 0 399 165.5 A 29 35.5 0 1 0 399 94.5 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 567.02 141 A 51 56.5 0 1 0 562.28 156 H 536.65 A 28 36.5 0 0 1 490.3 141 H 567.02 Z M 489.52 123 A 28 36.5 0 0 1 544.48 123 H 489.52 Z"/>
+  </g>
+</svg>

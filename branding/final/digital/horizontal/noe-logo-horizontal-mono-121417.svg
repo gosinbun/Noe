@@ -1,0 +1,13 @@
+<svg fill="#121417" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 605 256" width="605" height="256" role="img" aria-labelledby="title"><title>Noe horizontal logo</title>
+  <title id="title">Noe horizontal logo</title>
+  <g transform="translate(16, 20) scale(0.84)">
+  <g id="symbol">
+    <path fill="#121417" d="M 26 180 V 118 A 60 60 0 0 1 146 118 V 138 A 24 24 0 1 0 176.21 114.82 A 18 18 0 0 1 185.53 80.04 A 60 60 0 1 1 110 138 V 118 A 24 24 0 0 0 62 118 V 180 A 18 18 0 0 1 26 180 Z"/>
+  </g>
+  </g>
+  <g id="wordmark">
+    <path fill="#121417" d="M 240 75 H 261 V 91 C 270 77 281 73 293 73 C 318 73 334 91 334 119 V 181 H 311 V 120 A 24 24 0 0 0 263 120 V 181 H 240 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 402 72.5 A 52 55.5 0 1 1 402 183.5 A 52 55.5 0 1 1 402 72.5 Z M 402 92.5 A 29 35.5 0 1 0 402 163.5 A 29 35.5 0 1 0 402 92.5 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 568.59 135 A 51 55.5 0 1 0 561.76 156.5 H 535.72 A 29 36 0 0 1 489.55 135 H 568.59 Z M 490.03 118.5 A 29 36 0 0 1 545.97 118.5 H 490.03 Z"/>
+  </g>
+</svg>

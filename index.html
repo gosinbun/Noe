@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Noe — Android Notification Expense Tracker Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            noe: {
+              canvas: '#121417',
+              elevated: '#1C2026',
+              subtle: '#232830',
+              nav: '#191C20',
+              sheet: '#FFFFFF',
+              sheetSubtle: '#F4F6F8',
+              sheetBorder: '#E8ECF0',
+              ink: '#141618',
+              inkSecondary: '#525866',
+              inkMuted: '#6B7280',
+              darkTextSecondary: '#A1A8B3',
+              darkTextMuted: '#767E8A',
+              jago: '#FDE047',
+              gopay: '#2DF0B5',
+              bca: '#38B6FF',
+              ovo: '#C09BFF',
+              shopee: '#FFA94D',
+              mandiri: '#FCD34D',
+              cardInk: '#0B1218',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #121417;
+      --bg-elevated: #1C2026;
+      --bg-card-subtle: #232830;
+      --nav-capsule: #191C20;
+      --border-dark: rgba(255, 255, 255, 0.08);
+      --text-dark-primary: #FFFFFF;
+      --text-dark-secondary: #A1A8B3;
+      --text-dark-muted: #767E8A;
+
+      --sheet-surface: #FFFFFF;
+      --sheet-subtle: #F4F6F8;
+      --sheet-border: #E8ECF0;
+      --ink-primary: #141618;
+      --ink-secondary: #525866;
+      --ink-muted: #6B7280;
+
+      --card-jago: #FDE047;
+      --card-jago-glow: rgba(253, 224, 71, 0.28);
+      --card-gopay: #2DF0B5;
+      --card-gopay-glow: rgba(45, 240, 181, 0.26);
+      --card-bca: #38B6FF;
+      --card-bca-glow: rgba(56, 182, 255, 0.28);
+      --card-ovo: #C09BFF;
+      --card-ovo-glow: rgba(192, 155, 255, 0.26);
+      --card-shopee: #FFA94D;
+      --card-shopee-glow: rgba(255, 169, 77, 0.26);
+      --card-ink: #0B1218;
+
+      --radius-sheet: 30px;
+      --radius-card: 22px;
+      --radius-surface: 18px;
+      --radius-modal: 24px;
+      --radius-input: 14px;
+
+      --ease-morph: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-nav: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+      background: #080A0D;
+      color: var(--text-dark-primary);
+      min-height: 100%;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Desktop Android Device Presentation Shell */
+    .stage-wrapper {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(45, 240, 181, 0.08), transparent 36%),
+        radial-gradient(circle at 82% 18%, rgba(56, 182, 255, 0.09), transparent 38%),
+        #080A0D;
+    }
+
+    .android-shell {
+      position: relative;
+      width: 100%;
+      max-width: 412px;
+      height: min(868px, calc(100dvh - 88px));
+      min-height: 680px;
+      background: var(--bg-canvas);
+      border-radius: 38px;
+      border: 6px solid #22262E;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 480px) {
+      .stage-wrapper {
+        padding: 0;
+        gap: 0;
+        justify-content: flex-start;
+      }
+      .android-shell {
+        max-width: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+      .sim-toolbar {
+        border-radius: 0 !important;
+        width: 100%;
+      }
+    }
+
+    /* Home Dark Header Glow */
+    .home-hero-bg {
+      background:
+        radial-gradient(circle at 88% 22%, rgba(45, 240, 181, 0.16), transparent 46%),
+        radial-gradient(circle at 75% 44%, rgba(56, 182, 255, 0.14), transparent 48%),
+        var(--bg-canvas);
+    }
+
+    /* Scroll Viewport inside Android Shell */
+    .app-scroll-viewport {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      position: relative;
+    }
+    .app-scroll-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Touch Targets Minimum 48x48dp */
+    .touch-target {
+      min-width: 48px;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Edge-Peeking Card Stack on Home */
+    .peeking-stack {
+      position: relative;
+      width: 54px;
+      height: 118px;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      transition: transform 240ms var(--ease-morph);
+    }
+    .peeking-stack:hover {
+      transform: translateX(-4px);
+    }
+    .peeking-stack:active {
+      transform: translateX(-8px) scale(0.98);
+    }
+    .peek-slice {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 34px;
+      border-radius: 16px 0 0 16px;
+      box-shadow: -4px 4px 14px rgba(0, 0, 0, 0.32);
+      transition: transform 320ms var(--ease-morph);
+    }
+    .peeking-stack:hover .peek-slice-1 { transform: translateX(-5px); }
+    .peeking-stack:hover .peek-slice-2 { transform: translateX(-2px); }
+
+    /* Morphing & Staggered Fan-Out Animation when switching Home -> Akun */
+    @keyframes cardMorphExpand {
+      0% {
+        opacity: 0.35;
+        transform: translateX(64px) scale(0.84) rotate(2deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1) rotate(0deg);
+      }
+    }
+    @keyframes cardSlideUp {
+      0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes screenFadeIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-screen-in {
+      animation: screenFadeIn 220ms var(--ease-morph) both;
+    }
+    .card-morph-enter {
+      animation: cardMorphExpand 360ms var(--ease-morph) both;
+    }
+    .card-slide-enter {
+      animation: cardSlideUp 320ms var(--ease-morph) both;
+    }
+
+    /* Institution Card Surface with Subtle Circle Highlight */
+    .institution-card {
+      position: relative;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      color: var(--card-ink);
+      transition: transform 200ms var(--ease-morph), box-shadow 200ms var(--ease-morph);
+    }
+    .institution-card:hover {
+      transform: translateY(-2px);
+    }
+    .institution-card:active {
+      transform: scale(0.985);
+    }
+    .institution-card::before,
+    .institution-card::after {
+      content: '';
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .institution-card::before {
+      width: 190px;
+      height: 190px;
+      right: -46px;
+      bottom: -66px;
+    }
+    .institution-card::after {
+      width: 130px;
+      height: 130px;
+      left: -38px;
+      top: -54px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Floating Capsule Bottom Nav + Auto-Hide on Scroll */
+    .floating-nav-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 30;
+      transition: transform 240ms var(--ease-nav), opacity 220ms var(--ease-nav);
+    }
+    .floating-nav-wrap.nav-hidden {
+      transform: translateY(135%);
+      opacity: 0;
+    }
+    .floating-nav-capsule {
+      pointer-events: auto;
+      background: var(--nav-capsule);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9999px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+    .floating-nav-wrap.nav-hidden .floating-nav-capsule {
+      pointer-events: none;
+    }
+    .nav-btn {
+      min-width: 68px;
+      height: 48px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: #8F96A3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 200ms var(--ease-nav), color 200ms var(--ease-nav), transform 150ms ease;
+    }
+    .nav-btn:hover {
+      color: #FFFFFF;
+    }
+    .nav-btn.nav-active {
+      background: #FFFFFF;
+      color: #141618;
+      padding: 0 22px;
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+    }
+
+    /* Native <dialog> Best Practices (Modern Web Guidance) */
+    dialog.noe-dialog {
+      margin: auto;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-modal);
+      background: #171A20;
+      color: #FFFFFF;
+      width: min(388px, calc(100vw - 24px));
+      max-height: min(86dvh, 760px);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    dialog.noe-dialog[open] {
+      display: flex;
+      flex-direction: column;
+      animation: modalIn 220ms var(--ease-morph) both;
+    }
+    dialog.noe-dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.noe-dialog::backdrop {
+      background: rgba(6, 8, 12, 0.72);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Form Validation after Interaction (:user-invalid + fallback) */
+    .noe-input {
+      width: 100%;
+      background: #232830;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-input);
+      color: #FFFFFF;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .noe-input:focus {
+      border-color: #38B6FF;
+      background: #282E38;
+    }
+    .noe-input:is(:user-invalid, .user-invalid-fallback) {
+      border-color: #F87171;
+      background: rgba(248, 113, 113, 0.1);
+    }
+    .field-error-msg {
+      display: none;
+      color: #FCA5A5;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .noe-input:is(:user-invalid, .user-invalid-fallback) + .field-error-msg {
+      display: block;
+    }
+
+    /* Responsive Container-Query Data Table (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      border-radius: 16px;
+      border: 1px solid var(--border-dark);
+      background: var(--bg-elevated);
+    }
+    .noe-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+    .noe-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: #232830;
+    }
+    .noe-table th,
+    .noe-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-dark);
+    }
+    .noe-table th {
+      color: var(--text-dark-secondary);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    @container (width < 360px) {
+      .noe-table, .noe-table thead, .noe-table tbody, .noe-table tr, .noe-table th, .noe-table td {
+        display: block;
+      }
+      .noe-table thead {
+        display: none;
+      }
+      .noe-table tr {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .noe-table td {
+        padding: 3px 0;
+        border: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .noe-table td::before {
+        content: attr(data-label);
+        color: var(--text-dark-secondary);
+        font-size: 11px;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+    }
+
+    /* Persistent Toast Popover Stack (Modern Web Guidance) */
+    .toast-region {
+      position: fixed;
+      inset: 16px 16px auto auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 90;
+      pointer-events: none;
+      max-width: min(360px, calc(100vw - 32px));
+    }
+    .noe-toast[popover] {
+      position: relative;
+      inset: auto;
+      margin: 0;
+      pointer-events: auto;
+      background: #1C2026;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 200ms ease, transform 200ms var(--ease-morph);
+      transition-behavior: allow-discrete;
+    }
+    .noe-toast[popover]:is(:popover-open, .\:popover-open) {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @starting-style {
+      .noe-toast[popover]:popover-open {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Shimmer Loading State */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-bar {
+      background: linear-gradient(90deg, #232830 25%, #2E3540 50%, #232830 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+      border-radius: 8px;
+    }
+
+    /* Reduced Motion Accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrapper">
+    <!-- MOCK: Toolbar Simulasi Android Native (hanya untuk demo interaktif di browser; di aplikasi Flutter/Android asli digantikan NotificationListenerService & BiometricPrompt) -->
+    <div class="sim-toolbar w-full max-w-[780px] rounded-2xl bg-[#15181E] border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-noe-darkTextSecondary">
+        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span class="font-semibold text-white">Noe Prototype</span>
+        <span class="hidden sm:inline text-noe-darkTextMuted">• Simulasi Native Android (Mock):</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" id="sim-normal-btn" class="px-2.5 py-1.5 rounded-lg bg-[#232830] hover:bg-[#2E3540] text-white font-medium transition cursor-pointer">
+          + Notif Normal
+        </button>
+        <button type="button" id="sim-large-btn" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 font-medium transition cursor-pointer">
+          + Notif Nominal Besar
+        </button>
+        <button type="button" id="sim-failed-btn" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-medium transition cursor-pointer">
+          + Notif Gagal Catat
+        </button>
+        <button type="button" id="sim-listener-btn" class="px-2.5 py-1.5 rounded-lg bg-[#232830] hover:bg-[#2E3540] text-noe-darkTextSecondary hover:text-white font-medium transition cursor-pointer">
+          Toggle Listener Mati
+        </button>
+        <button type="button" id="sim-lock-btn" class="px-2.5 py-1.5 rounded-lg bg-[#232830] hover:bg-[#2E3540] text-noe-darkTextSecondary hover:text-white font-medium transition cursor-pointer">
+          Kunci Biometrik
+        </button>
+      </div>
+    </div>
+
+    <!-- Android Device Frame -->
+    <div class="android-shell" id="android-shell">
+      <!-- Android Status Bar -->
+      <header class="flex items-center justify-between px-6 pt-3 pb-1.5 bg-noe-canvas text-[12px] font-semibold text-white shrink-0 select-none z-20">
+        <span class="tabular-nums" id="status-clock">16:37</span>
+        <div class="w-4 h-4 rounded-full bg-[#090B0E] border border-white/10" aria-hidden="true"></div>
+        <div class="flex items-center gap-1.5 text-white/90">
+          <span id="status-listener-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/10 text-[10px] font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#2DF0B5]"></span>
+            Listener
+          </span>
+          <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+          <i data-lucide="battery-medium" class="w-4 h-4"></i>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Viewport -->
+      <main id="app-viewport" class="app-scroll-viewport">
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1: HOME SCREEN (Hybrid Dark Header + White Sheet)  -->
+        <!-- ========================================================= -->
+        <section id="screen-home" class="min-h-full flex flex-col bg-noe-canvas animate-screen-in" aria-label="Beranda Noe">
+          <div class="home-hero-bg px-5 pt-2 pb-6 relative shrink-0">
+            <!-- Home Top Bar -->
+            <div class="flex items-center justify-between mb-4">
+              <button type="button" id="btn-open-settings" class="touch-target -ml-2 rounded-full bg-[#1C2026] border border-white/10 text-white hover:bg-[#252A32] transition cursor-pointer" aria-label="Buka Pengaturan">
+                <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+              </button>
+              <div class="text-center">
+                <span class="text-sm font-bold tracking-tight text-white">Noe</span>
+                <p class="text-[11px] text-noe-darkTextSecondary">Desember 2026</p>
+              </div>
+              <button type="button" id="btn-open-inbox" class="touch-target -mr-2 rounded-full bg-[#1C2026] border border-white/10 text-white hover:bg-[#252A32] transition relative cursor-pointer" aria-label="Buka Pusat Notifikasi dan Antrean">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="inbox-badge" class="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">3</span>
+              </button>
+            </div>
+
+            <!-- Listener Disconnected Warning Banner (Hidden when healthy) -->
+            <div id="listener-warning-banner" class="hidden mb-4 rounded-2xl bg-rose-950/80 border border-rose-400/30 p-3 flex items-start gap-2.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-300 shrink-0 mt-0.5"></i>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-semibold text-rose-100">Notification Listener Terputus</p>
+                <p class="text-[11px] text-rose-200/80 mt-0.5">Transaksi baru tidak tercatat otomatis. Cek Battery Saver atau Restricted Settings.</p>
+              </div>
+              <button type="button" id="btn-fix-listener" class="px-2.5 py-1.5 rounded-lg bg-rose-200 text-rose-950 text-[11px] font-bold shrink-0 cursor-pointer">
+                Perbaiki
+              </button>
+            </div>
+
+            <!-- Pending Large Amount Quick Strip (if any) -->
+            <button type="button" id="home-pending-strip" class="hidden w-full mb-4 rounded-2xl bg-amber-400/15 border border-amber-300/30 px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-amber-400/20 transition cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+                <span id="home-pending-strip-text" class="text-xs font-semibold text-amber-100 truncate">1 transaksi nominal besar menunggu konfirmasi</span>
+              </div>
+              <span class="text-[11px] font-bold text-amber-200 shrink-0 ml-2">Tinjau →</span>
+            </button>
+
+            <!-- Hero Row: Total Pengeluaran + Edge-Peeking 3 Cards -->
+            <div class="flex items-center justify-between gap-2 mb-5 -mr-5">
+              <div class="flex-1 min-w-0 pr-2">
+                <p class="text-xs font-medium text-noe-darkTextSecondary mb-1">Total pengeluaran bulan ini</p>
+                <h1 id="hero-expense-total" class="font-bold text-white tabular-nums tracking-tight leading-none whitespace-nowrap" style="font-size: 32px;">
+                  Rp 0
+                </h1>
+                <div class="flex items-center gap-2.5 mt-4">
+                  <button type="button" id="btn-quick-manual" class="min-h-[44px] px-4 py-2 rounded-full bg-white text-noe-ink text-xs font-bold inline-flex items-center gap-1.5 hover:bg-neutral-100 active:scale-[0.98] transition cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Catat Manual
+                  </button>
+                  <button type="button" id="btn-quick-ai" class="min-h-[44px] px-4 py-2 rounded-full bg-[#232830] border border-white/10 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#2C333E] active:scale-[0.98] transition cursor-pointer">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-noe-gopay"></i>
+                    Ringkasan AI
+                  </button>
+                </div>
+              </div>
+
+              <!-- Edge-Peeking 3-Card Stack (Triggers Morph Animation to Tab Akun) -->
+              <button type="button" id="peeking-card-stack" class="peeking-stack" aria-label="Buka Kartu Akun dan Kantong dengan animasi menjabar" title="Ketuk untuk menjabarkan kartu akun">
+                <span class="peek-slice peek-slice-1" style="right: 30px; background: var(--card-jago); z-index: 1;"></span>
+                <span class="peek-slice peek-slice-2" style="right: 15px; background: var(--card-gopay); z-index: 2;"></span>
+                <span class="peek-slice peek-slice-3" style="right: 0; background: var(--card-bca); z-index: 3;"></span>
+              </button>
+            </div>
+
+            <!-- Dark Summary Strip (Replaces Dribbble gimmick icons with real Noe metrics) -->
+            <div class="rounded-[18px] bg-[#1C2026] border border-white/[0.07] px-4 py-3.5 grid grid-cols-2 gap-3">
+              <div class="min-w-0">
+                <p class="text-[11px] text-noe-darkTextSecondary font-medium">Pemasukan</p>
+                <p id="hero-income-total" class="text-sm font-bold text-white tabular-nums truncate mt-0.5">+Rp 0</p>
+              </div>
+              <div class="min-w-0 border-l border-white/10 pl-3">
+                <div class="flex items-center justify-between gap-1">
+                  <p class="text-[11px] text-noe-darkTextSecondary font-medium truncate">Perpindahan Uang</p>
+                  <span class="text-[10px] text-noe-darkTextMuted">Terpisah</span>
+                </div>
+                <p id="hero-transfer-total" class="text-sm font-bold text-[#C7CDD8] tabular-nums truncate mt-0.5">⇄ Rp 0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bright White Rounded Sheet: Transactions List -->
+          <div class="flex-1 bg-noe-sheet text-noe-ink rounded-t-[30px] pt-5 px-5 pb-28 shadow-[0_-8px_24px_rgba(0,0,0,0.22)]">
+            <!-- Sheet Header -->
+            <div class="flex items-center justify-between mb-3">
+              <button type="button" id="btn-toggle-tx-filters" class="touch-target -ml-2 rounded-full text-noe-inkSecondary hover:bg-noe-sheetSubtle transition cursor-pointer" aria-label="Filter transaksi">
+                <i data-lucide="list-filter" class="w-5 h-5"></i>
+              </button>
+              <h2 class="text-[16px] font-bold text-noe-ink">Transaksi</h2>
+              <button type="button" id="btn-toggle-tx-search" class="touch-target -mr-2 rounded-full text-noe-inkSecondary hover:bg-noe-sheetSubtle transition cursor-pointer" aria-label="Cari transaksi">
+                <i data-lucide="search" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Collapsible Search Input -->
+            <div id="home-search-wrap" class="hidden mb-3">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-noe-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="search" id="home-search-input" placeholder="Cari merchant, kantong, kategori..." class="w-full rounded-xl bg-noe-sheetSubtle border border-noe-sheetBorder pl-10 pr-4 py-2.5 text-sm text-noe-ink placeholder:text-noe-inkMuted outline-none focus:border-noe-ink" />
+              </div>
+            </div>
+
+            <!-- Type Filter Pills -->
+            <div id="home-filter-pills" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar" role="tablist" aria-label="Filter tipe transaksi">
+              <button type="button" data-tx-filter="all" class="tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-ink text-white cursor-pointer transition">Semua</button>
+              <button type="button" data-tx-filter="expense" class="tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-sheetSubtle text-noe-inkSecondary hover:bg-neutral-200 cursor-pointer transition">Pengeluaran</button>
+              <button type="button" data-tx-filter="transfer" class="tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-sheetSubtle text-noe-inkSecondary hover:bg-neutral-200 cursor-pointer transition">Transfer</button>
+              <button type="button" data-tx-filter="income" class="tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-sheetSubtle text-noe-inkSecondary hover:bg-neutral-200 cursor-pointer transition">Pemasukan</button>
+              <button type="button" data-tx-filter="pending" class="tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-sheetSubtle text-noe-inkSecondary hover:bg-neutral-200 cursor-pointer transition">Konfirmasi</button>
+            </div>
+
+            <!-- Active Account Filter Chip (shown when filtering from Accounts tab) -->
+            <div id="home-account-filter-chip" class="hidden mb-3 flex items-center justify-between rounded-xl bg-noe-sheetSubtle border border-noe-sheetBorder px-3 py-2 text-xs">
+              <span class="font-medium text-noe-ink">Filter akun: <strong id="home-account-filter-name"></strong></span>
+              <button type="button" id="btn-clear-account-filter" class="text-noe-inkSecondary font-bold underline cursor-pointer">Reset</button>
+            </div>
+
+            <!-- Grouped Transactions Container -->
+            <div id="home-tx-list" class="space-y-4"></div>
+
+            <!-- Empty State (Shown when filter/search returns 0 items) -->
+            <div id="home-empty-state" class="hidden py-10 px-4 text-center">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-noe-sheetSubtle border border-noe-sheetBorder flex items-center justify-center text-noe-inkSecondary mb-3">
+                <i data-lucide="receipt-text" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-sm font-bold text-noe-ink">Belum ada transaksi ditemukan</h3>
+              <p class="text-xs text-noe-inkMuted mt-1 max-w-[240px] mx-auto">Coba ubah filter pencarian atau catat transaksi tunai secara manual.</p>
+              <button type="button" id="btn-empty-add-tx" class="mt-4 px-4 py-2.5 rounded-full bg-noe-ink text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Catat Transaksi Manual
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 2: ACCOUNTS & POCKETS SCREEN (Full Dark + Cards)   -->
+        <!-- ========================================================= -->
+        <section id="screen-accounts" class="hidden min-h-full bg-noe-canvas px-5 pt-3 pb-28" aria-label="Daftar Akun dan Kantong">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h1 class="text-[26px] font-bold text-white tracking-tight leading-tight">Akun</h1>
+              <p class="text-xs text-noe-darkTextSecondary mt-0.5">Total pengeluaran per institusi &amp; kantong</p>
+            </div>
+            <button type="button" id="btn-add-pocket-top" class="min-h-[44px] px-4 py-2 rounded-full bg-[#EAECEF] text-noe-ink text-xs font-bold inline-flex items-center gap-1.5 hover:bg-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Tambah Kantong
+            </button>
+          </div>
+
+          <!-- Institution Cards Stack (Morph Animated from Home) -->
+          <div id="accounts-cards-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 3: ANALYTICS, TRANSFERS & AI SUMMARIZER (Full Dark)-->
+        <!-- ========================================================= -->
+        <section id="screen-analytics" class="hidden min-h-full bg-noe-canvas px-5 pt-3 pb-28 animate-screen-in" aria-label="Analisis dan Ringkasan AI">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h1 class="text-[26px] font-bold text-white tracking-tight leading-tight">Analisis</h1>
+              <p class="text-xs text-noe-darkTextSecondary mt-0.5">Grafik, Transfer terpisah &amp; Gemini AI</p>
+            </div>
+            <div class="flex rounded-full bg-[#1C2026] border border-white/10 p-1 text-[11px] font-semibold">
+              <button type="button" data-period="week" class="period-btn px-2.5 py-1.5 rounded-full text-noe-darkTextSecondary cursor-pointer transition">Minggu</button>
+              <button type="button" data-period="month" class="period-btn px-2.5 py-1.5 rounded-full bg-white text-noe-ink cursor-pointer transition">Bulan</button>
+              <button type="button" data-period="year" class="period-btn px-2.5 py-1.5 rounded-full text-noe-darkTextSecondary cursor-pointer transition">Tahun</button>
+            </div>
+          </div>
+
+          <!-- Net Cashflow Summary Grid -->
+          <div class="grid grid-cols-2 gap-2.5 mb-5">
+            <div class="rounded-[18px] bg-[#1C2026] border border-white/[0.08] p-3.5">
+              <p class="text-[11px] text-noe-darkTextSecondary">Pengeluaran</p>
+              <p id="an-expense" class="text-base font-bold text-white tabular-nums mt-1">-Rp 0</p>
+            </div>
+            <div class="rounded-[18px] bg-[#1C2026] border border-white/[0.08] p-3.5">
+              <p class="text-[11px] text-noe-darkTextSecondary">Pemasukan</p>
+              <p id="an-income" class="text-base font-bold text-white tabular-nums mt-1">+Rp 0</p>
+            </div>
+            <div class="rounded-[18px] bg-[#1C2026] border border-white/[0.08] p-3.5">
+              <p class="text-[11px] text-noe-darkTextSecondary">Net Cashflow</p>
+              <p id="an-net" class="text-base font-bold text-noe-gopay tabular-nums mt-1">Rp 0</p>
+            </div>
+            <div class="rounded-[18px] bg-[#1C2026] border border-white/[0.08] p-3.5">
+              <p class="text-[11px] text-noe-darkTextSecondary">Perpindahan Uang</p>
+              <p id="an-transfer" class="text-base font-bold text-[#C7CDD8] tabular-nums mt-1">⇄ Rp 0</p>
+            </div>
+          </div>
+
+          <!-- MOCK: Gemini AI Summarizer Panel (Google AI Studio Free Tier — Anonymized Aggregates Only) -->
+          <div id="ai-summarizer-panel" class="rounded-[22px] bg-[#1C2026] border border-white/10 p-4 mb-5">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-noe-gopay/15 text-noe-gopay flex items-center justify-center">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-sm font-bold text-white">Gemini AI Summarizer</h2>
+                  <p class="text-[11px] text-noe-darkTextSecondary">Free Tier • Payload 100% Anonim</p>
+                </div>
+              </div>
+              <span id="ai-cache-badge" class="px-2 py-1 rounded-full bg-white/10 text-[10px] font-semibold text-noe-darkTextSecondary">Belum digenerate</span>
+            </div>
+
+            <p class="text-[11px] text-noe-darkTextMuted bg-[#121417] rounded-xl px-3 py-2 border border-white/[0.06] mb-3">
+              Preview Saja — Integrasi Google AI Studio (Gemini API) sungguhan berjalan langsung dari client Flutter memakai API Key di Android Keystore.
+            </p>
+
+            <!-- Action Row -->
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <button type="button" id="btn-generate-ai" class="flex-1 min-h-[44px] px-4 py-2 rounded-full bg-white text-noe-ink text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-neutral-100 transition cursor-pointer">
+                <i data-lucide="wand-sparkles" class="w-4 h-4"></i>
+                Generate Ringkasan AI
+              </button>
+              <button type="button" id="btn-toggle-ai-payload" class="min-h-[44px] px-3 py-2 rounded-full bg-[#232830] border border-white/10 text-xs font-semibold text-noe-darkTextSecondary hover:text-white transition cursor-pointer">
+                Cek JSON Anonim
+              </button>
+              <button type="button" id="btn-sim-ai-error" class="min-h-[44px] px-3 py-2 rounded-full bg-rose-500/15 border border-rose-400/25 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/25 transition cursor-pointer" title="Simulasi Error 429 / Offline">
+                Uji Error 429
+              </button>
+            </div>
+
+            <!-- Anonymized JSON Preview Box -->
+            <div id="ai-payload-preview-box" class="hidden mb-3 rounded-xl bg-[#0E1014] border border-white/10 p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-noe-gopay">Payload Agregat Anonim (Nol PII / Nol Teks Notif)</span>
+              </div>
+              <pre id="ai-payload-json" class="text-[11px] text-noe-darkTextSecondary overflow-x-auto tabular-nums leading-relaxed"></pre>
+            </div>
+
+            <!-- AI Loading Skeleton State -->
+            <div id="ai-loading-state" class="hidden space-y-2 py-2" aria-live="polite">
+              <div class="skeleton-bar h-3.5 w-3/4"></div>
+              <div class="skeleton-bar h-3 w-full"></div>
+              <div class="skeleton-bar h-3 w-5/6"></div>
+              <p class="text-[11px] text-noe-darkTextMuted pt-1">Menyusun ringkasan dari agregat anonim...</p>
+            </div>
+
+            <!-- AI Error State -->
+            <div id="ai-error-state" class="hidden rounded-xl bg-rose-950/60 border border-rose-400/30 p-3">
+              <div class="flex items-start gap-2">
+                <i data-lucide="wifi-off" class="w-4 h-4 text-rose-300 shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                  <p class="text-xs font-bold text-rose-100">Kuota Free Tier Penuh (HTTP 429) / Offline</p>
+                  <p class="text-[11px] text-rose-200/80 mt-0.5">Aplikasi Noe tetap berjalan 100% offline. Coba lagi dalam 1 menit atau gunakan ringkasan cache terakhir.</p>
+                  <button type="button" id="btn-retry-ai" class="mt-2 px-3 py-1.5 rounded-lg bg-rose-200 text-rose-950 text-[11px] font-bold cursor-pointer">Coba Lagi</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Output Card -->
+            <div id="ai-result-box" class="hidden rounded-xl bg-[#14171C] border border-white/[0.08] p-3.5 text-xs text-[#D5DAE2] space-y-2 leading-relaxed"></div>
+          </div>
+
+          <!-- Chart 1: Category Breakdown (Chart.js) -->
+          <div class="rounded-[22px] bg-[#1C2026] border border-white/[0.08] p-4 mb-5">
+            <h2 class="text-sm font-bold text-white mb-3">Pengeluaran per Kategori</h2>
+            <div class="h-[200px] relative flex items-center justify-center">
+              <canvas id="chart-category"></canvas>
+            </div>
+            <div id="category-breakdown-list" class="mt-4 space-y-2.5"></div>
+          </div>
+
+          <!-- Chart 2: Cashflow Trend (Chart.js) -->
+          <div class="rounded-[22px] bg-[#1C2026] border border-white/[0.08] p-4 mb-5">
+            <h2 class="text-sm font-bold text-white mb-3">Tren Pengeluaran vs Pemasukan</h2>
+            <div class="h-[190px] relative">
+              <canvas id="chart-trend"></canvas>
+            </div>
+          </div>
+
+          <!-- Separate Transfer History Table (Responsive Table Pattern) -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <div>
+                <h2 class="text-sm font-bold text-white">Riwayat Perpindahan Uang</h2>
+                <p class="text-[11px] text-noe-darkTextSecondary">Tercatat terpisah • Tidak menambah total pengeluaran</p>
+              </div>
+              <span id="transfer-count-pill" class="px-2.5 py-1 rounded-full bg-[#232830] text-[11px] font-semibold text-white tabular-nums">0 item</span>
+            </div>
+            <div tabindex="0" role="region" aria-label="Tabel riwayat perpindahan uang" class="table-wrapper">
+              <table class="noe-table">
+                <thead>
+                  <tr>
+                    <th>Rute</th>
+                    <th>Nominal</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="transfer-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 4: INBOX & NOTIFICATION QUEUE (From Bell Icon)     -->
+        <!-- ========================================================= -->
+        <section id="screen-inbox" class="hidden min-h-full bg-noe-canvas px-5 pt-3 pb-12 animate-screen-in" aria-label="Pusat Notifikasi dan Antrean">
+          <div class="flex items-center gap-3 mb-5">
+            <button type="button" data-back-home class="touch-target -ml-2 rounded-full bg-[#1C2026] border border-white/10 text-white hover:bg-[#252A32] transition cursor-pointer" aria-label="Kembali ke Beranda">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <h1 class="text-xl font-bold text-white">Antrean &amp; Notifikasi</h1>
+              <p class="text-xs text-noe-darkTextSecondary">Konfirmasi nominal besar &amp; gagal catat</p>
+            </div>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#1C2026] border border-white/[0.08] mb-5">
+            <button type="button" id="inbox-tab-pending" class="min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold transition cursor-pointer">
+              Perlu Konfirmasi (<span id="count-pending-tab">0</span>)
+            </button>
+            <button type="button" id="inbox-tab-failed" class="min-h-[44px] rounded-xl text-noe-darkTextSecondary hover:text-white text-xs font-bold transition cursor-pointer">
+              Gagal Catat (<span id="count-failed-tab">0</span>)
+            </button>
+          </div>
+
+          <!-- Pending Large/FX List -->
+          <div id="inbox-pending-panel" class="space-y-3"></div>
+
+          <!-- Failed Parse List -->
+          <div id="inbox-failed-panel" class="hidden space-y-3"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 5: SETTINGS, SOURCES, PARSER RULES & CSV ARCHIVE   -->
+        <!-- ========================================================= -->
+        <section id="screen-settings" class="hidden min-h-full bg-noe-canvas px-5 pt-3 pb-14 animate-screen-in" aria-label="Pengaturan Noe">
+          <div class="flex items-center gap-3 mb-5">
+            <button type="button" data-back-home class="touch-target -ml-2 rounded-full bg-[#1C2026] border border-white/10 text-white hover:bg-[#252A32] transition cursor-pointer" aria-label="Kembali ke Beranda">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <h1 class="text-xl font-bold text-white">Pengaturan</h1>
+              <p class="text-xs text-noe-darkTextSecondary">Listener, Parser, Arsip CSV &amp; Keamanan</p>
+            </div>
+          </div>
+
+          <!-- Settings Sub-Navigation Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-4">
+            <button type="button" data-settings-tab="sources" class="settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold bg-white text-noe-ink cursor-pointer">Sumber Notif</button>
+            <button type="button" data-settings-tab="rules" class="settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1C2026] text-noe-darkTextSecondary cursor-pointer">Parser Rules</button>
+            <button type="button" data-settings-tab="csv" class="settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1C2026] text-noe-darkTextSecondary cursor-pointer">Arsip CSV</button>
+            <button type="button" data-settings-tab="security" class="settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1C2026] text-noe-darkTextSecondary cursor-pointer">Keamanan &amp; AI</button>
+          </div>
+
+          <!-- SETTINGS PANEL 1: NOTIFICATION SOURCES & LISTENER HEALTH -->
+          <div id="settings-panel-sources" class="space-y-4">
+            <!-- MOCK: Android NotificationListenerService Status -->
+            <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-sm font-bold text-white">Kesehatan Listener Android</h2>
+                <span id="settings-listener-badge" class="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold">Aktif</span>
+              </div>
+              <p class="text-xs text-noe-darkTextSecondary leading-relaxed mb-3">
+                Preview Saja — Di Android asli, izin <code class="text-white">BIND_NOTIFICATION_LISTENER_SERVICE</code> dan <em>Restricted Settings</em> (Android 13–15+) dikelola oleh Kotlin service.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-test-listener-health" class="px-3.5 py-2 rounded-xl bg-[#232830] hover:bg-[#2E3540] text-xs font-semibold text-white cursor-pointer">Cek Koneksi Listener</button>
+                <button type="button" id="btn-open-restricted-guide" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer">Panduan Restricted Settings</button>
+              </div>
+            </div>
+
+            <!-- 11 Preset Sources List -->
+            <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="text-sm font-bold text-white">Allowlist Bank &amp; E-Wallet</h2>
+                  <p class="text-[11px] text-noe-darkTextSecondary">App di luar daftar dibuang di RAM Kotlin</p>
+                </div>
+                <span id="enabled-sources-count" class="text-xs font-bold text-noe-gopay tabular-nums">0/11 aktif</span>
+              </div>
+              <div id="settings-sources-list" class="divide-y divide-white/[0.07]"></div>
+            </div>
+          </div>
+
+          <!-- SETTINGS PANEL 2: PARSER RULES & LIVE RULE TESTER -->
+          <div id="settings-panel-rules" class="hidden space-y-4">
+            <!-- Live Rule Tester -->
+            <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4">
+              <h2 class="text-sm font-bold text-white mb-1">Rule Tester (Uji Tempel Notifikasi)</h2>
+              <p class="text-[11px] text-noe-darkTextSecondary mb-3">Uji format notifikasi bank tanpa menyentuh database transaksi.</p>
+              <div class="flex flex-wrap gap-1.5 mb-2.5">
+                <button type="button" data-sample="jago" class="sample-btn px-2.5 py-1 rounded-lg bg-[#232830] text-[11px] font-medium text-noe-jago hover:bg-[#2E3540] cursor-pointer">Contoh Jago Kantong</button>
+                <button type="button" data-sample="shopee_promo" class="sample-btn px-2.5 py-1 rounded-lg bg-[#232830] text-[11px] font-medium text-noe-shopee hover:bg-[#2E3540] cursor-pointer">Contoh Promo Shopee</button>
+                <button type="button" data-sample="bca_transfer" class="sample-btn px-2.5 py-1 rounded-lg bg-[#232830] text-[11px] font-medium text-noe-bca hover:bg-[#2E3540] cursor-pointer">Contoh Transfer BCA</button>
+              </div>
+              <select id="tester-package-select" class="noe-input mb-2" aria-label="Pilih package sumber notifikasi"></select>
+              <textarea id="tester-body-input" rows="3" class="noe-input mb-2.5" placeholder="Tempel teks notifikasi bank/e-wallet di sini..."></textarea>
+              <button type="button" id="btn-run-rule-tester" class="w-full min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
+                Jalankan Uji Parser
+              </button>
+              <div id="tester-result-box" class="hidden mt-3 rounded-xl bg-[#121417] border border-white/10 p-3 text-xs space-y-1"></div>
+            </div>
+
+            <!-- Parser Rules Table -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <h2 class="text-sm font-bold text-white">Daftar Aturan Parser</h2>
+                <button type="button" id="btn-open-add-rule" class="px-3 py-1.5 rounded-full bg-white text-noe-ink text-xs font-bold cursor-pointer">+ Tambah Rule</button>
+              </div>
+              <div tabindex="0" role="region" aria-label="Tabel aturan parser notifikasi" class="table-wrapper">
+                <table class="noe-table">
+                  <thead>
+                    <tr>
+                      <th>Rule</th>
+                      <th>Arah</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="parser-rules-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SETTINGS PANEL 3: CSV YEARLY ARCHIVE & TRANSFER TO PC -->
+          <div id="settings-panel-csv" class="hidden space-y-4">
+            <!-- Yearly Archive Reminder Banner -->
+            <div id="csv-dirty-banner" class="rounded-[20px] bg-amber-400/15 border border-amber-300/30 p-4">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="calendar-clock" class="w-5 h-5 text-amber-300 shrink-0 mt-0.5"></i>
+                <div>
+                  <h2 class="text-sm font-bold text-amber-100">Arsip CSV Tahun 2026 Tersedia</h2>
+                  <p class="text-xs text-amber-100/80 mt-1">Ada transaksi baru/perubahan sejak ekspor terakhir. Data di SQLite tetap utuh dan tidak dihapus.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Export Controls -->
+            <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4 space-y-3">
+              <h2 class="text-sm font-bold text-white">Ekspor &amp; Pindahkan ke PC</h2>
+              <p class="text-[11px] text-noe-darkTextMuted">
+                Format CSV RFC 4180 + UTF-8 BOM (rapi di Excel Indonesia). Di Android asli menggunakan SAF (<code>Downloads/Noe/</code>) &amp; Share Sheet / Quick Share.
+              </p>
+              <div>
+                <label for="csv-scope-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1.5">Cakupan Data</label>
+                <select id="csv-scope-select" class="noe-input">
+                  <option value="2026">Arsip Tahunan — 2026 (Semua Transaksi)</option>
+                  <option value="2026-12">Bulan Berjalan — Desember 2026</option>
+                  <option value="all">Seluruh Histori SQLite</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" id="btn-export-csv-saf" class="min-h-[48px] rounded-xl bg-white text-noe-ink text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-neutral-100 transition cursor-pointer">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Simpan CSV ke Downloads (Download File Nyata)
+                </button>
+                <!-- MOCK: Android Share Sheet / Quick Share to PC -->
+                <button type="button" id="btn-share-csv-pc" class="min-h-[48px] rounded-xl bg-[#232830] border border-white/10 text-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:bg-[#2E3540] transition cursor-pointer">
+                  <i data-lucide="share-2" class="w-4 h-4 text-noe-bca"></i>
+                  Kirim ke PC via Quick Share / Drive (Mock)
+                </button>
+              </div>
+            </div>
+
+            <!-- CSV Export Logs Table -->
+            <div>
+              <h2 class="text-sm font-bold text-white mb-2.5">Riwayat Ekspor (csv_export_logs)</h2>
+              <div tabindex="0" role="region" aria-label="Tabel riwayat ekspor CSV" class="table-wrapper">
+                <table class="noe-table">
+                  <thead>
+                    <tr>
+                      <th>File</th>
+                      <th>Baris</th>
+                      <th>Status</th>
+                      <th>Tanggal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="csv-logs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SETTINGS PANEL 4: SECURITY, THRESHOLD & GEMINI KEY -->
+          <div id="settings-panel-security" class="hidden space-y-4">
+            <form id="settings-security-form" class="space-y-4" novalidate>
+              <!-- Large Amount Threshold -->
+              <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4 space-y-2.5">
+                <h2 class="text-sm font-bold text-white">Ambang Konfirmasi Nominal Besar</h2>
+                <label for="input-threshold" class="block text-xs text-noe-darkTextSecondary">Transaksi ≥ nominal ini memicu pop-up konfirmasi saat app dibuka (IDR)</label>
+                <input type="number" id="input-threshold" min="50000" step="50000" required class="noe-input tabular-nums" value="500000" data-error="threshold-error" />
+                <div id="threshold-error" class="field-error-msg">Error: Masukkan nominal minimal Rp 50.000.</div>
+              </div>
+
+              <!-- Biometrics & Face Recognition -->
+              <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4 space-y-3">
+                <h2 class="text-sm font-bold text-white">Kunci Aplikasi (Android BiometricPrompt)</h2>
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold text-white">Sidik Jari &amp; PIN/Pola HP</p>
+                    <p class="text-[11px] text-noe-darkTextSecondary">Wajib verifikasi saat Noe dibuka</p>
+                  </div>
+                  <input type="checkbox" id="toggle-biometric" checked class="w-5 h-5 accent-[#2DF0B5] cursor-pointer" />
+                </label>
+                <label class="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.07] cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold text-white">Face Recognition (Opsional)</p>
+                    <p class="text-[11px] text-noe-darkTextSecondary">Mengizinkan Biometrik Kelas 2 (Weak) sesuai HP</p>
+                  </div>
+                  <input type="checkbox" id="toggle-face" checked class="w-5 h-5 accent-[#2DF0B5] cursor-pointer" />
+                </label>
+              </div>
+
+              <!-- Gemini API Key (MOCK Android Keystore) -->
+              <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-bold text-white">Gemini API Key (Google AI Studio)</h2>
+                  <span id="apikey-status-badge" class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[10px] font-bold">Tersimpan</span>
+                </div>
+                <p class="text-[11px] text-noe-darkTextMuted">Preview Saja — Di Android sungguhan disimpan terenkripsi di Android Keystore (<code>flutter_secure_storage</code>).</p>
+                <input type="password" id="input-gemini-key" class="noe-input" value="AIzaSy-MOCK-FREE-TIER-KEY-NOE" placeholder="Tempel API Key Google AI Studio..." />
+              </div>
+
+              <button type="submit" class="w-full min-h-[48px] rounded-full bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
+                Simpan Pengaturan Keamanan
+              </button>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <!-- Floating Capsule Bottom Navigation Bar (Auto-Hides on Scroll Down) -->
+      <nav id="floating-nav-wrap" class="floating-nav-wrap" aria-label="Navigasi utama">
+        <div class="floating-nav-capsule">
+          <button type="button" data-nav="analytics" class="nav-btn" aria-label="Analisis dan Ringkasan AI" title="Analisis &amp; AI">
+            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+          </button>
+          <button type="button" data-nav="home" class="nav-btn nav-active" aria-label="Beranda" title="Beranda">
+            <i data-lucide="home" class="w-5 h-5"></i>
+          </button>
+          <button type="button" data-nav="accounts" class="nav-btn" aria-label="Akun dan Kantong" title="Akun &amp; Kantong">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Android Gesture Bar Visual Indicator -->
+      <div class="h-4 bg-transparent flex items-center justify-center shrink-0 pointer-events-none select-none z-20" aria-hidden="true">
+        <div class="w-28 h-1 rounded-full bg-white/25"></div>
+      </div>
+
+      <!-- MOCK: Biometric / PIN / Face Recognition Lock Screen Overlay -->
+      <div id="overlay-biometric" class="hidden absolute inset-0 z-50 bg-[#0D0F12]/95 backdrop-blur-xl flex flex-col items-center justify-between p-8 text-center">
+        <div class="mt-8">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-[#1C2026] border border-white/10 flex items-center justify-center mb-4">
+            <i data-lucide="shield-check" class="w-8 h-8 text-noe-gopay"></i>
+          </div>
+          <h2 class="text-xl font-bold text-white">Noe Terkunci</h2>
+          <p class="text-xs text-noe-darkTextSecondary mt-1">Verifikasi dengan Biometrik, Face Recognition, atau PIN perangkat</p>
+        </div>
+
+        <div class="w-full space-y-3">
+          <button type="button" id="btn-unlock-biometric" class="w-full min-h-[52px] rounded-full bg-white text-noe-ink text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-neutral-100 transition cursor-pointer">
+            <i data-lucide="fingerprint" class="w-5 h-5"></i>
+            Buka dengan Sidik Jari / Face ID
+          </button>
+          <button type="button" id="btn-unlock-pin" class="w-full min-h-[48px] rounded-full bg-[#232830] border border-white/10 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#2E3540] transition cursor-pointer">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            Gunakan PIN / Pola HP (Mock)
+          </button>
+          <p class="text-[10px] text-noe-darkTextMuted pt-1">Preview Saja — Integrasi Android BiometricPrompt dijalankan native.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: POP-UP KONFIRMASI NOMINAL BESAR & VALAS          -->
+  <!-- ========================================================= -->
+  <dialog id="modal-large-confirm" class="noe-dialog" closedby="any" aria-labelledby="large-confirm-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </span>
+        <div>
+          <h1 id="large-confirm-title" class="text-base font-bold text-white">Konfirmasi Transaksi Besar</h1>
+          <p id="large-confirm-subtitle" class="text-[11px] text-noe-darkTextSecondary">Ditahan dari total hingga dikonfirmasi</p>
+        </div>
+      </div>
+      <button type="button" data-close-dialog="modal-large-confirm" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup dialog">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="large-confirm-body" class="p-5 space-y-4 overflow-y-auto"></div>
+  </dialog>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: FORM INPUT / EDIT / GAGAL CATAT TRANSAKSI        -->
+  <!-- ========================================================= -->
+  <dialog id="modal-tx-form" class="noe-dialog" closedby="any" aria-labelledby="tx-form-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <h1 id="tx-form-title" class="text-base font-bold text-white">Catat Transaksi Manual</h1>
+        <p id="tx-form-subtitle" class="text-[11px] text-noe-darkTextSecondary">Tersimpan langsung ke SQLite lokal</p>
+      </div>
+      <button type="button" data-close-dialog="modal-tx-form" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup form">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form id="tx-form" class="p-5 space-y-3.5 overflow-y-auto" novalidate>
+      <input type="hidden" id="tx-edit-id" value="" />
+      <input type="hidden" id="tx-failed-id" value="" />
+
+      <!-- Masked Notification Preview (Shown only when opened from parse_failed) -->
+      <div id="tx-failed-preview-box" class="hidden rounded-xl bg-rose-950/50 border border-rose-400/30 p-3 text-xs">
+        <p class="font-bold text-rose-200 mb-1">Pratinjau Notifikasi Gagal Catat (Masked):</p>
+        <p id="tx-failed-preview-text" class="text-rose-100/90 font-mono text-[11px] leading-relaxed"></p>
+      </div>
+
+      <!-- Transaction Type Selector -->
+      <div>
+        <span class="block text-xs font-semibold text-noe-darkTextSecondary mb-1.5">Jenis Arus Kas</span>
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#121417] border border-white/10">
+          <button type="button" data-form-type="expense" class="tx-type-btn py-2 rounded-lg text-xs font-bold bg-white text-noe-ink cursor-pointer">Pengeluaran</button>
+          <button type="button" data-form-type="transfer" class="tx-type-btn py-2 rounded-lg text-xs font-bold text-noe-darkTextSecondary cursor-pointer">Transfer</button>
+          <button type="button" data-form-type="income" class="tx-type-btn py-2 rounded-lg text-xs font-bold text-noe-darkTextSecondary cursor-pointer">Pemasukan</button>
+        </div>
+        <input type="hidden" id="tx-type-input" value="expense" />
+      </div>
+
+      <!-- Amount -->
+      <div>
+        <label for="tx-amount-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Nominal (IDR)</label>
+        <input type="number" id="tx-amount-input" min="100" step="100" required placeholder="Contoh: 65000" class="noe-input tabular-nums" data-error="tx-amount-error" autofocus />
+        <div id="tx-amount-error" class="field-error-msg">Error: Masukkan nominal transaksi minimal Rp 100.</div>
+      </div>
+
+      <!-- Merchant / Title -->
+      <div>
+        <label for="tx-merchant-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Merchant / Keterangan</label>
+        <input type="text" id="tx-merchant-input" required minlength="2" placeholder="Contoh: Kopi Kenangan / Warung Makan" class="noe-input" data-error="tx-merchant-error" />
+        <div id="tx-merchant-error" class="field-error-msg">Error: Isi nama merchant minimal 2 karakter.</div>
+      </div>
+
+      <!-- Source Account -->
+      <div class="grid grid-cols-1 gap-3">
+        <div>
+          <label for="tx-account-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1" id="tx-account-label">Akun / Kantong Sumber</label>
+          <select id="tx-account-select" required class="noe-input"></select>
+        </div>
+
+        <!-- Destination Account (Only for Transfer) -->
+        <div id="tx-dest-wrap" class="hidden">
+          <label for="tx-dest-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Akun / Kantong Tujuan</label>
+          <select id="tx-dest-select" class="noe-input"></select>
+        </div>
+
+        <!-- Category (Hidden for Transfer) -->
+        <div id="tx-category-wrap">
+          <label for="tx-category-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Kategori</label>
+          <select id="tx-category-select" class="noe-input"></select>
+        </div>
+      </div>
+
+      <!-- Date & Note -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="tx-date-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Tanggal</label>
+          <input type="date" id="tx-date-input" required class="noe-input" />
+        </div>
+        <div>
+          <label for="tx-time-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Jam</label>
+          <input type="time" id="tx-time-input" required class="noe-input" />
+        </div>
+      </div>
+
+      <div>
+        <label for="tx-note-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Catatan (Opsional)</label>
+        <input type="text" id="tx-note-input" placeholder="Tambahkan catatan singkat..." class="noe-input" />
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        <button type="button" id="btn-delete-tx" class="hidden min-h-[48px] px-4 rounded-full bg-rose-500/20 text-rose-200 text-xs font-bold hover:bg-rose-500/30 transition cursor-pointer">
+          Hapus
+        </button>
+        <button type="submit" class="flex-1 min-h-[48px] rounded-full bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
+          Simpan Transaksi
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: DETAIL INSTITUSI & KANTONG (e.g. Bank Jago)      -->
+  <!-- ========================================================= -->
+  <dialog id="modal-account-detail" class="noe-dialog" closedby="any" aria-labelledby="account-detail-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <h1 id="account-detail-title" class="text-base font-bold text-white">Detail Institusi</h1>
+        <p id="account-detail-subtitle" class="text-[11px] text-noe-darkTextSecondary">Ringkasan total &amp; rincian per kantong</p>
+      </div>
+      <button type="button" data-close-dialog="modal-account-detail" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup detail institusi">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="account-detail-body" class="p-5 space-y-4 overflow-y-auto"></div>
+  </dialog>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: TAMBAH KANTONG / SUB-AKUN                        -->
+  <!-- ========================================================= -->
+  <dialog id="modal-add-pocket" class="noe-dialog" closedby="any" aria-labelledby="add-pocket-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <h1 id="add-pocket-title" class="text-base font-bold text-white">Tambah Kantong / Sub-Akun</h1>
+      <button type="button" data-close-dialog="modal-add-pocket" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup form kantong">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form id="add-pocket-form" class="p-5 space-y-3.5" novalidate>
+      <div>
+        <label for="pocket-group-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Institusi Bank / E-Wallet</label>
+        <select id="pocket-group-select" required class="noe-input"></select>
+      </div>
+      <div>
+        <label for="pocket-name-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Nama Kantong / Rekening</label>
+        <input type="text" id="pocket-name-input" required minlength="2" placeholder="Contoh: Kantong Tagihan" class="noe-input" data-error="pocket-name-error" />
+        <div id="pocket-name-error" class="field-error-msg">Error: Isi nama kantong minimal 2 karakter.</div>
+      </div>
+      <div>
+        <label for="pocket-alias-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Kata Kunci Deteksi Notifikasi</label>
+        <input type="text" id="pocket-alias-input" placeholder="Contoh: Tagihan, Listrik, Internet" class="noe-input" />
+      </div>
+      <button type="submit" class="w-full min-h-[48px] rounded-full bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
+        Simpan Kantong Baru
+      </button>
+    </form>
+  </dialog>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: TAMBAH / EDIT PARSER RULE                        -->
+  <!-- ========================================================= -->
+  <dialog id="modal-rule-form" class="noe-dialog" closedby="any" aria-labelledby="rule-form-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <h1 id="rule-form-title" class="text-base font-bold text-white">Tambah Parser Rule Kustom</h1>
+      <button type="button" data-close-dialog="modal-rule-form" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup form rule">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form id="rule-form" class="p-5 space-y-3" novalidate>
+      <input type="hidden" id="rule-edit-id" value="" />
+      <div>
+        <label for="rule-name-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Nama Aturan</label>
+        <input type="text" id="rule-name-input" required minlength="2" placeholder="Contoh: Jago QRIS Baru" class="noe-input" data-error="rule-name-error" />
+        <div id="rule-name-error" class="field-error-msg">Error: Isi nama aturan.</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="rule-source-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Sumber App</label>
+          <select id="rule-source-select" required class="noe-input"></select>
+        </div>
+        <div>
+          <label for="rule-direction-select" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Arah Transaksi</label>
+          <select id="rule-direction-select" required class="noe-input">
+            <option value="expense">Pengeluaran</option>
+            <option value="transfer">Transfer</option>
+            <option value="income">Pemasukan</option>
+            <option value="ignore_promo">Abaikan Promo</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="rule-pattern-input" class="block text-xs font-semibold text-noe-darkTextSecondary mb-1">Pola Kata Kunci / Regex Teks</label>
+        <input type="text" id="rule-pattern-input" required placeholder="Contoh: (bayar|qris|berhasil)" class="noe-input font-mono text-xs" data-error="rule-pattern-error" />
+        <div id="rule-pattern-error" class="field-error-msg">Error: Masukkan pola regex yang valid.</div>
+      </div>
+      <button type="submit" class="w-full min-h-[48px] rounded-full bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
+        Simpan &amp; Sync ke Snapshot Kotlin
+      </button>
+    </form>
+  </dialog>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 6: PANDUAN RESTRICTED SETTINGS ANDROID              -->
+  <!-- ========================================================= -->
+  <dialog id="modal-restricted-guide" class="noe-dialog" closedby="any" aria-labelledby="restricted-guide-title">
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <h1 id="restricted-guide-title" class="text-base font-bold text-white">Panduan Izin Sideload Android</h1>
+      <button type="button" data-close-dialog="modal-restricted-guide" class="touch-target -mr-2 rounded-full text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup panduan">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-3 text-xs text-noe-darkTextSecondary leading-relaxed">
+      <div class="rounded-xl bg-[#232830] p-3">
+        <p class="font-bold text-white mb-1">1. Buka Restricted Settings (Android 13–15+)</p>
+        <p>Masuk ke <strong>Pengaturan HP → Aplikasi → Noe → ikon ⋮ kanan atas → Izinkan pengaturan terbatas (Allow restricted settings)</strong>.</p>
+      </div>
+      <div class="rounded-xl bg-[#232830] p-3">
+        <p class="font-bold text-white mb-1">2. Aktifkan Notification Access</p>
+        <p>Buka <strong>Akses Notifikasi (Notification access)</strong> lalu aktifkan switch untuk <strong>Noe</strong>.</p>
+      </div>
+      <div class="rounded-xl bg-[#232830] p-3">
+        <p class="font-bold text-white mb-1">3. Matikan Battery Saver Khusus Noe</p>
+        <p>Setel penggunaan baterai Noe ke <strong>Tanpa Pembatasan (Unrestricted)</strong> agar service tidak dimatikan MIUI/HyperOS/ColorOS/OneUI.</p>
+      </div>
+      <button type="button" data-close-dialog="modal-restricted-guide" class="w-full min-h-[44px] rounded-full bg-white text-noe-ink text-xs font-bold cursor-pointer">
+        Mengerti
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Persistent Toast Region (Modern Web Guidance: popover="manual" + ARIA Live Fallback) -->
+  <div id="toast-region" class="toast-region" role="region" aria-label="Notifikasi aplikasi"></div>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. STATE & MOCK DATABASE (Matches MASTER_SPEC.md Schema)
+      // ============================================================
+      const state = {
+        activeScreen: 'home',
+        activePeriod: 'month',
+        txFilter: 'all',
+        txSearch: '',
+        accountFilterId: null,
+        inboxTab: 'pending',
+        settingsTab: 'sources',
+        listenerHealthy: true,
+        threshold: 500000,
+        biometricEnabled: true,
+        faceEnabled: true,
+        geminiKey: 'AIzaSy-MOCK-FREE-TIER-KEY-NOE',
+        aiCache: {},
+        lastScrollTop: 0,
+        navHidden: false,
+        categoryChart: null,
+        trendChart: null,
+        nextId: 100,
+
+        accountGroups: [
+          { id: 'grp_jago', name: 'Bank Jago', type: 'bank', color: '#FDE047', glow: 'rgba(253, 224, 71, 0.28)', icon: 'landmark' },
+          { id: 'grp_gopay', name: 'GoPay', type: 'ewallet', color: '#2DF0B5', glow: 'rgba(45, 240, 181, 0.26)', icon: 'wallet' },
+          { id: 'grp_bca', name: 'BCA', type: 'bank', color: '#38B6FF', glow: 'rgba(56, 182, 255, 0.28)', icon: 'building-2' },
+          { id: 'grp_ovo', name: 'OVO', type: 'ewallet', color: '#C09BFF', glow: 'rgba(192, 155, 255, 0.26)', icon: 'smartphone' },
+          { id: 'grp_shopee', name: 'Shopee', type: 'ewallet', color: '#FFA94D', glow: 'rgba(255, 169, 77, 0.26)', icon: 'shopping-bag' },
+          { id: 'grp_cash', name: 'Tunai', type: 'cash', color: '#E2E8F0', glow: 'rgba(226, 232, 240, 0.16)', icon: 'banknote' },
+        ],
+
+        accounts: [
+          { id: 'acc_jago_main', groupId: 'grp_jago', name: 'Jago • Kantong Utama', aliases: 'Utama,Main', isDefault: true },
+          { id: 'acc_jago_food', groupId: 'grp_jago', name: 'Jago • Kantong Makan', aliases: 'Makan,Kopi,Food', isDefault: false },
+          { id: 'acc_jago_trans', groupId: 'grp_jago', name: 'Jago • Kantong Transport', aliases: 'Transport,Bensin,Tol', isDefault: false },
+          { id: 'acc_gopay', groupId: 'grp_gopay', name: 'GoPay', aliases: 'GoPay', isDefault: true },
+          { id: 'acc_bca', groupId: 'grp_bca', name: 'BCA Utama', aliases: 'BCA,myBCA', isDefault: true },
+          { id: 'acc_ovo', groupId: 'grp_ovo', name: 'OVO Cash', aliases: 'OVO', isDefault: true },
+          { id: 'acc_spay', groupId: 'grp_shopee', name: 'ShopeePay', aliases: 'ShopeePay', isDefault: true },
+          { id: 'acc_spaylater', groupId: 'grp_shopee', name: 'SPayLater', aliases: 'SPayLater', isDefault: false },
+          { id: 'acc_cash', groupId: 'grp_cash', name: 'Dompet Tunai', aliases: 'Tunai,Cash', isDefault: true },
+        ],
+
+        notificationSources: [
+          { id: 'src_jago', pkg: 'com.jago.digitalBanking', label: 'Bank Jago', groupId: 'grp_jago', defaultAcc: 'acc_jago_main', enabled: true, note: 'Mendukung deteksi nama Kantong' },
+          { id: 'src_bca', pkg: 'com.bca', label: 'BCA mobile', groupId: 'grp_bca', defaultAcc: 'acc_bca', enabled: true, note: 'Gabung ke grup BCA' },
+          { id: 'src_mybca', pkg: 'com.bca.mybca.omni.android', label: 'myBCA', groupId: 'grp_bca', defaultAcc: 'acc_bca', enabled: true, note: 'Gabung ke grup BCA' },
+          { id: 'src_mandiri', pkg: 'id.bmri.livin', label: "Livin' Mandiri", groupId: 'grp_bca', defaultAcc: 'acc_bca', enabled: false, note: 'Preset bawaan siap diaktifkan' },
+          { id: 'src_bri', pkg: 'id.co.bri.brimo', label: 'BRImo', groupId: 'grp_bca', defaultAcc: 'acc_bca', enabled: false, note: 'Preset bawaan siap diaktifkan' },
+          { id: 'src_bni', pkg: 'id.bni.wondr', label: 'wondr by BNI', groupId: 'grp_bca', defaultAcc: 'acc_bca', enabled: false, note: 'Preset bawaan siap diaktifkan' },
+          { id: 'src_seabank', pkg: 'id.co.bankbkemobile.digitalbank', label: 'SeaBank', groupId: 'grp_jago', defaultAcc: 'acc_jago_main', enabled: false, note: 'Preset bawaan siap diaktifkan' },
+          { id: 'src_gopay', pkg: 'com.gojek.gopay', label: 'GoPay', groupId: 'grp_gopay', defaultAcc: 'acc_gopay', enabled: true, note: 'Aktif' },
+          { id: 'src_ovo', pkg: 'ovo.id', label: 'OVO', groupId: 'grp_ovo', defaultAcc: 'acc_ovo', enabled: true, note: 'Aktif' },
+          { id: 'src_dana', pkg: 'id.dana', label: 'DANA', groupId: 'grp_gopay', defaultAcc: 'acc_gopay', enabled: false, note: 'Preset bawaan siap diaktifkan' },
+          { id: 'src_shopee', pkg: 'com.shopee.id', label: 'ShopeePay / SPayLater', groupId: 'grp_shopee', defaultAcc: 'acc_spay', enabled: true, note: 'Filter ketat anti-promo belanja aktif' },
+        ],
+
+        categories: [
+          { id: 'cat_food', name: 'Makan & Minum', kind: 'expense', icon: 'utensils', color: '#FDE047' },
+          { id: 'cat_transport', name: 'Transportasi', kind: 'expense', icon: 'car', color: '#2DF0B5' },
+          { id: 'cat_bills', name: 'Tagihan & Langganan', kind: 'expense', icon: 'zap', color: '#38B6FF' },
+          { id: 'cat_shopping', name: 'Belanja', kind: 'expense', icon: 'shopping-bag', color: '#FFA94D' },
+          { id: 'cat_health', name: 'Kesehatan', kind: 'expense', icon: 'heart-pulse', color: '#C09BFF' },
+          { id: 'cat_other', name: 'Lainnya', kind: 'expense', icon: 'tag', color: '#94A3B8' },
+          { id: 'cat_salary', name: 'Gaji & Bonus', kind: 'income', icon: 'briefcase', color: '#2DF0B5' },
+          { id: 'cat_refund', name: 'Refund & Lainnya', kind: 'income', icon: 'rotate-ccw', color: '#38B6FF' },
+        ],
+
+        transactions: [
+          {
+            id: 'tx_1', type: 'expense', status: 'confirmed', amount: 42000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_jago_food', destAccountId: null, categoryId: 'cat_food',
+            merchant: 'Kopi Kenangan Sudirman', note: 'QRIS Kantong Makan', date: '2026-12-22', time: '14:15',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-22T14:15:00'
+          },
+          {
+            id: 'tx_2', type: 'expense', status: 'confirmed', amount: 28500, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_gopay', destAccountId: null, categoryId: 'cat_transport',
+            merchant: 'GoRide • Stasiun MRT', note: '', date: '2026-12-22', time: '09:05',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-22T09:05:00'
+          },
+          {
+            id: 'tx_3', type: 'transfer', status: 'confirmed', amount: 1500000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_bca', destAccountId: 'acc_jago_main', categoryId: null,
+            merchant: 'Top-Up Kantong Jago', note: 'Pairing otomatis 2 sisi (BCA + Jago)', date: '2026-12-22', time: '08:10',
+            sourceType: 'notification', paired: true, updatedAt: '2026-12-22T08:10:00'
+          },
+          {
+            id: 'tx_4', type: 'expense', status: 'pending_confirmation', amount: 1250000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_bca', destAccountId: null, categoryId: 'cat_shopping',
+            merchant: 'Tokopedia • Keyboard Mekanikal', note: 'Melebihi ambang Rp 500.000', date: '2026-12-22', time: '13:40',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-22T13:40:00'
+          },
+          {
+            id: 'tx_5', type: 'expense', status: 'pending_confirmation', amount: 164000, currency: 'USD', originalMinor: 999,
+            accountId: 'acc_jago_main', destAccountId: null, categoryId: 'cat_bills',
+            merchant: 'Spotify Premium (Valas USD 9.99)', note: 'Konfirmasi nilai kurs IDR akhir', date: '2026-12-21', time: '22:01',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-21T22:01:00'
+          },
+          {
+            id: 'tx_6', type: 'expense', status: 'confirmed', amount: 185000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_jago_food', destAccountId: null, categoryId: 'cat_food',
+            merchant: 'Sushi Tei Grand Indonesia', note: 'Makan malam', date: '2026-12-21', time: '19:42',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-21T19:42:00'
+          },
+          {
+            id: 'tx_7', type: 'expense', status: 'confirmed', amount: 312000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_jago_trans', destAccountId: null, categoryId: 'cat_transport',
+            merchant: 'Shell V-Power Kuningan', note: 'BBM mingguan', date: '2026-12-21', time: '17:20',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-21T17:20:00'
+          },
+          {
+            id: 'tx_8', type: 'transfer', status: 'confirmed', amount: 500000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_jago_main', destAccountId: 'acc_gopay', categoryId: null,
+            merchant: 'Top-Up GoPay', note: 'Auto-deteksi e-wallet sendiri', date: '2026-12-21', time: '11:05',
+            sourceType: 'notification', paired: true, updatedAt: '2026-12-21T11:05:00'
+          },
+          {
+            id: 'tx_9', type: 'income', status: 'confirmed', amount: 12500000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_bca', destAccountId: null, categoryId: 'cat_salary',
+            merchant: 'Transfer Masuk • Payroll', note: 'Gaji bulanan', date: '2026-12-20', time: '09:00',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-20T09:00:00'
+          },
+          {
+            id: 'tx_10', type: 'expense', status: 'confirmed', amount: 465000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_bca', destAccountId: null, categoryId: 'cat_bills',
+            merchant: 'PLN Token Pascabayar', note: 'Tagihan listrik bulanan', date: '2026-12-20', time: '10:30',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-20T10:30:00'
+          },
+          {
+            id: 'tx_11', type: 'expense', status: 'confirmed', amount: 245000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_spay', destAccountId: null, categoryId: 'cat_shopping',
+            merchant: 'ShopeePay • Perlengkapan Rumah', note: '', date: '2026-12-19', time: '16:12',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-19T16:12:00'
+          },
+          {
+            id: 'tx_12', type: 'expense', status: 'confirmed', amount: 138000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_ovo', destAccountId: null, categoryId: 'cat_health',
+            merchant: 'Apotek K-24 Tebet', note: 'Vitamin', date: '2026-12-18', time: '18:05',
+            sourceType: 'notification', paired: false, updatedAt: '2026-12-18T18:05:00'
+          },
+          {
+            id: 'tx_13', type: 'expense', status: 'confirmed', amount: 35000, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_cash', destAccountId: null, categoryId: 'cat_food',
+            merchant: 'Nasi Goreng Tek-Tek', note: 'Input tunai manual', date: '2026-12-18', time: '20:40',
+            sourceType: 'manual', paired: false, updatedAt: '2026-12-18T20:40:00'
+          },
+        ],
+
+        failedStaging: [
+          {
+            id: 'fail_1', pkg: 'com.jago.digitalBanking', appLabel: 'Bank Jago',
+            postedAt: '22 Des 2026 • 12:18',
+            titleMasked: 'Transaksi QRIS Berhasil',
+            bodyMasked: 'Pembayaran Rp74.500 di WARUNG SATE *** via Kantong [format baru tidak cocok regex]',
+            reason: 'Pola nama merchant berubah setelah update app bank',
+            suggestedAmount: 74500, suggestedAccountId: 'acc_jago_food'
+          }
+        ],
+
+        parserRules: [
+          { id: 'rule_1', sourceId: 'src_shopee', name: 'Shopee Filter Promo/Paket', direction: 'ignore_promo', pattern: '(flash sale|voucher|cashback|paket.*dikirim|diskon)', priority: 1, active: true, custom: false },
+          { id: 'rule_2', sourceId: 'src_jago', name: 'Bank Jago QRIS / Kantong', direction: 'expense', pattern: '(qris|bayar|transaksi).*rp\\s?([\\d.,]+)', priority: 10, active: true, custom: false },
+          { id: 'rule_3', sourceId: 'src_bca', name: 'BCA Transfer ke Rekening Sendiri', direction: 'transfer', pattern: '(transfer|top.?up).*(jago|gopay|ovo|dana)', priority: 5, active: true, custom: false },
+          { id: 'rule_4', sourceId: 'src_gopay', name: 'GoPay Pembayaran Berhasil', direction: 'expense', pattern: '(pembayaran|berhasil|bayar).*rp\\s?([\\d.,]+)', priority: 10, active: true, custom: false },
+        ],
+
+        csvLogs: [
+          { id: 'csv_1', scope: 'yearly_archive', year: 2025, fileName: 'noe_archive_2025.csv', rowCount: 1428, exportedAt: '2026-01-01 09:12', status: 'Synced' },
+          { id: 'csv_2', scope: 'manual_range', year: 2026, fileName: 'noe_2026_11.csv', rowCount: 118, exportedAt: '2026-12-01 18:45', status: 'Outdated' },
+        ],
+      };
+
+      // ============================================================
+      // 2. UTILITIES & HELPERS
+      // ============================================================
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+      const formatIDR = (num) => {
+        const abs = Math.abs(Math.round(Number(num) || 0));
+        return 'Rp ' + abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      };
+
+      const formatSignedAmount = (tx) => {
+        if (tx.type === 'expense') return `-${formatIDR(tx.amount)}`;
+        if (tx.type === 'income') return `+${formatIDR(tx.amount)}`;
+        return `⇄ ${formatIDR(tx.amount)}`;
+      };
+
+      const formatDateHeading = (isoDate) => {
+        if (isoDate === '2026-12-22') return 'Hari Ini • 22 Des 2026';
+        if (isoDate === '2026-12-21') return 'Kemarin • 21 Des 2026';
+        const parts = isoDate.split('-');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+        return `${parseInt(parts[2], 10)} ${months[mIdx]} ${parts[0]}`;
+      };
+
+      const getAccount = (id) => state.accounts.find((a) => a.id === id) || state.accounts[0];
+      const getGroup = (id) => state.accountGroups.find((g) => g.id === id) || state.accountGroups[0];
+      const getCategory = (id) => state.categories.find((c) => c.id === id) || state.categories.find((c) => c.id === 'cat_other');
+      const getSource = (id) => state.notificationSources.find((s) => s.id === id) || state.notificationSources[0];
+
+      const escapeHTML = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+
+      // Accessible Toast Notification (Modern Web Guidance: popover="manual" + ARIA live fallback)
+      const showToast = (message, tone = 'info') => {
+        const region = $('#toast-region');
+        const toast = document.createElement('div');
+        const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        toast.id = id;
+        toast.className = 'noe-toast';
+        toast.setAttribute('popover', 'manual');
+
+        const dotColor = tone === 'success' ? '#2DF0B5' : tone === 'warn' ? '#FDE047' : tone === 'error' ? '#F87171' : '#38B6FF';
+        toast.innerHTML = `
+          <span style="width:8px;height:8px;border-radius:9999px;background:${dotColor};flex-shrink:0;"></span>
+          <span class="flex-1 text-xs font-medium text-white">${escapeHTML(message)}</span>
+          <button type="button" class="p-1 text-noe-darkTextSecondary hover:text-white cursor-pointer" aria-label="Tutup notifikasi">✕</button>
+        `;
+        region.appendChild(toast);
+
+        const closeBtn = toast.querySelector('button');
+        const dismiss = () => {
+          if (typeof toast.hidePopover === 'function') {
+            try { toast.hidePopover(); } catch (_) {}
+          }
+          toast.classList.remove(':popover-open');
+          setTimeout(() => toast.remove(), 220);
+        };
+        closeBtn.addEventListener('click', dismiss);
+
+        if (typeof toast.showPopover === 'function') {
+          try { toast.showPopover(); } catch (_) { toast.classList.add(':popover-open'); }
+        } else {
+          toast.classList.add(':popover-open');
+        }
+
+        // Screen reader announcement (ariaNotify with ARIA live fallback)
+        if (typeof document.ariaNotify === 'function') {
+          try { document.ariaNotify(message); } catch (_) {}
+        } else {
+          const sr = $('#sr-announcer');
+          sr.textContent = '';
+          setTimeout(() => { sr.textContent = message; }, 60);
+        }
+
+        let timer = setTimeout(dismiss, 3600);
+        toast.addEventListener('focusin', () => clearTimeout(timer));
+        toast.addEventListener('focusout', () => { timer = setTimeout(dismiss, 2200); });
+      };
+
+      // Light-dismiss fallback for browsers without native <dialog closedby="any">
+      const setupDialogLightDismiss = () => {
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          $$('dialog[closedby="any"]').forEach((dlg) => {
+            let pressedOutside = false;
+            const isOutside = (e) => {
+              const r = dlg.getBoundingClientRect();
+              return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+            };
+            dlg.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e); });
+            dlg.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e)) dlg.close(); });
+          });
+        }
+        $$('dialog.noe-dialog').forEach((dlg) => {
+          dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+        });
+        $$('[data-close-dialog]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const dlg = document.getElementById(btn.dataset.closeDialog);
+            if (dlg && dlg.open) dlg.close();
+          });
+        });
+      };
+
+      // Sync aria-invalid with :user-invalid (Modern Web Guidance)
+      const setupFormAriaSync = () => {
+        const sync = (el) => {
+          if (!el.matches || !el.matches('input, select, textarea')) return;
+          const invalid = el.matches(':user-invalid') || el.classList.contains('user-invalid-fallback');
+          el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+          const errId = el.dataset.error;
+          if (errId) {
+            if (invalid) el.setAttribute('aria-describedby', errId);
+            else el.removeAttribute('aria-describedby');
+          }
+        };
+        document.addEventListener('blur', (e) => sync(e.target), true);
+        document.addEventListener('input', (e) => sync(e.target), true);
+        document.addEventListener('invalid', (e) => {
+          e.target.classList.add('user-invalid-fallback');
+          sync(e.target);
+        }, true);
+      };
+
+      // ============================================================
+      // 3. NAVIGATION & AUTO-HIDE BOTTOM CAPSULE ON SCROLL
+      // ============================================================
+      const switchScreen = (screenName, options = {}) => {
+        const prev = state.activeScreen;
+        state.activeScreen = screenName;
+
+        ['home', 'accounts', 'analytics', 'inbox', 'settings'].forEach((name) => {
+          const el = document.getElementById('screen-' + name);
+          if (el) el.classList.toggle('hidden', name !== screenName);
+        });
+
+        // Show floating nav only on 3 primary tabs
+        const navWrap = $('#floating-nav-wrap');
+        const isPrimaryTab = ['home', 'accounts', 'analytics'].includes(screenName);
+        navWrap.classList.toggle('hidden', !isPrimaryTab);
+        navWrap.classList.remove('nav-hidden');
+        state.navHidden = false;
+
+        $$('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.nav === screenName;
+          btn.classList.toggle('nav-active', active);
+          btn.setAttribute('aria-current', active ? 'page' : 'false');
+        });
+
+        // Scroll to top of viewport
+        const viewport = $('#app-viewport');
+        viewport.scrollTop = 0;
+        state.lastScrollTop = 0;
+
+        // Render screen-specific content
+        if (screenName === 'home') renderHome();
+        if (screenName === 'accounts') renderAccounts(prev === 'home' || options.morph === true);
+        if (screenName === 'analytics') {
+          renderAnalytics();
+          if (options.focusAI) {
+            setTimeout(() => {
+              $('#ai-summarizer-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
+          }
+        }
+        if (screenName === 'inbox') renderInbox();
+        if (screenName === 'settings') renderSettings();
+
+        lucide.createIcons();
+      };
+
+      const setupAutoHideNav = () => {
+        const viewport = $('#app-viewport');
+        const navWrap = $('#floating-nav-wrap');
+        viewport.addEventListener('scroll', () => {
+          if (!['home', 'accounts', 'analytics'].includes(state.activeScreen)) return;
+          const st = viewport.scrollTop;
+          const delta = st - state.lastScrollTop;
+          if (st < 24) {
+            navWrap.classList.remove('nav-hidden');
+            state.navHidden = false;
+          } else if (delta > 10 && !state.navHidden) {
+            navWrap.classList.add('nav-hidden');
+            state.navHidden = true;
+          } else if (delta < -8 && state.navHidden) {
+            navWrap.classList.remove('nav-hidden');
+            state.navHidden = false;
+          }
+          state.lastScrollTop = st;
+        }, { passive: true });
+      };
+
+      // ============================================================
+      // 4. RENDER SCREEN 1: HOME
+      // ============================================================
+      const renderHome = () => {
+        const confirmed = state.transactions.filter((t) => t.status === 'confirmed');
+        const totalExpense = confirmed.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const totalIncome = confirmed.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const totalTransfer = confirmed.filter((t) => t.type === 'transfer').reduce((s, t) => s + t.amount, 0);
+
+        const heroEl = $('#hero-expense-total');
+        const formattedExpense = formatIDR(totalExpense);
+        heroEl.textContent = formattedExpense;
+        // Adaptive font scale so Rupiah millions never collide with peeking card stack
+        heroEl.style.fontSize = formattedExpense.length > 13 ? '24px' : formattedExpense.length > 10 ? '28px' : '32px';
+
+        $('#hero-income-total').textContent = `+${formatIDR(totalIncome)}`;
+        $('#hero-transfer-total').textContent = `⇄ ${formatIDR(totalTransfer)}`;
+
+        // Pending + Failed badges
+        const pendingList = state.transactions.filter((t) => t.status === 'pending_confirmation');
+        const totalAttention = pendingList.length + state.failedStaging.length;
+        const badge = $('#inbox-badge');
+        badge.textContent = totalAttention;
+        badge.classList.toggle('hidden', totalAttention === 0);
+
+        const pendingStrip = $('#home-pending-strip');
+        if (pendingList.length > 0) {
+          pendingStrip.classList.remove('hidden');
+          $('#home-pending-strip-text').textContent = `${pendingList.length} transaksi nominal besar / valas menunggu konfirmasi`;
+        } else {
+          pendingStrip.classList.add('hidden');
+        }
+
+        // Listener health banner
+        $('#listener-warning-banner').classList.toggle('hidden', state.listenerHealthy);
+        $('#status-listener-pill').innerHTML = state.listenerHealthy
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-[#2DF0B5]"></span>Listener'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Terputus';
+
+        // Account Filter Chip
+        const accChip = $('#home-account-filter-chip');
+        if (state.accountFilterId) {
+          accChip.classList.remove('hidden');
+          const grp = state.accountGroups.find((g) => g.id === state.accountFilterId);
+          const acc = state.accounts.find((a) => a.id === state.accountFilterId);
+          $('#home-account-filter-name').textContent = grp ? grp.name : acc ? acc.name : '';
+        } else {
+          accChip.classList.add('hidden');
+        }
+
+        // Filter Transactions
+        let list = [...state.transactions].filter((t) => t.status !== 'rejected');
+        if (state.txFilter === 'pending') {
+          list = list.filter((t) => t.status === 'pending_confirmation');
+        } else if (state.txFilter !== 'all') {
+          list = list.filter((t) => t.type === state.txFilter);
+        }
+        if (state.accountFilterId) {
+          const matchingAccIds = state.accounts
+            .filter((a) => a.groupId === state.accountFilterId || a.id === state.accountFilterId)
+            .map((a) => a.id);
+          list = list.filter((t) => matchingAccIds.includes(t.accountId) || matchingAccIds.includes(t.destAccountId));
+        }
+        if (state.txSearch.trim()) {
+          const q = state.txSearch.trim().toLowerCase();
+          list = list.filter((t) => {
+            const acc = getAccount(t.accountId);
+            const cat = t.categoryId ? getCategory(t.categoryId).name : 'transfer';
+            return t.merchant.toLowerCase().includes(q)
+              || acc.name.toLowerCase().includes(q)
+              || cat.toLowerCase().includes(q)
+              || (t.note || '').toLowerCase().includes(q);
+          });
+        }
+
+        list.sort((a, b) => (b.date + ' ' + b.time).localeCompare(a.date + ' ' + a.time));
+
+        const container = $('#home-tx-list');
+        const emptyEl = $('#home-empty-state');
+        if (list.length === 0) {
+          container.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        // Group by date
+        const grouped = {};
+        list.forEach((tx) => {
+          if (!grouped[tx.date]) grouped[tx.date] = [];
+          grouped[tx.date].push(tx);
+        });
+
+        container.innerHTML = Object.entries(grouped).map(([date, items]) => `
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-noe-inkMuted mb-2">${escapeHTML(formatDateHeading(date))}</p>
+            <div class="space-y-1">
+              ${items.map((tx) => {
+                const srcAcc = getAccount(tx.accountId);
+                const srcGrp = getGroup(srcAcc.groupId);
+                const destAcc = tx.destAccountId ? getAccount(tx.destAccountId) : null;
+                const cat = tx.categoryId ? getCategory(tx.categoryId) : null;
+                const subLine = tx.type === 'transfer' && destAcc
+                  ? `${srcAcc.name} → ${destAcc.name} • ${tx.time}`
+                  : `${srcAcc.name} • ${cat ? cat.name : 'Lainnya'} • ${tx.time}`;
+                const iconName = tx.type === 'transfer' ? 'arrow-left-right' : (cat ? cat.icon : 'receipt');
+                const amountColorClass = tx.type === 'transfer' ? 'text-noe-inkSecondary' : 'text-noe-ink';
+                const pendingPill = tx.status === 'pending_confirmation'
+                  ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold ml-1.5">Konfirmasi</span>`
+                  : '';
+
+                return `
+                  <button type="button" data-open-tx="${tx.id}" class="w-full flex items-center gap-3 p-2.5 -mx-2.5 rounded-2xl hover:bg-noe-sheetSubtle active:scale-[0.99] transition text-left cursor-pointer">
+                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 relative" style="background:${tx.type === 'transfer' ? '#EEF2F6' : '#F4F6F8'}; color:#141618;">
+                      <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                      <span class="w-3 h-3 rounded-full border-2 border-white absolute -bottom-0.5 -right-0.5" style="background:${srcGrp.color};" aria-hidden="true"></span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="text-[14px] font-semibold text-noe-ink truncate">${escapeHTML(tx.merchant)}${pendingPill}</p>
+                        <span class="text-[14px] font-bold tabular-nums shrink-0 ${amountColorClass}">${escapeHTML(formatSignedAmount(tx))}</span>
+                      </div>
+                      <p class="text-[12px] text-noe-inkSecondary truncate mt-0.5">${escapeHTML(subLine)}</p>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        $$('[data-open-tx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tx = state.transactions.find((t) => t.id === btn.dataset.openTx);
+            if (!tx) return;
+            if (tx.status === 'pending_confirmation') openLargeConfirmModal(tx.id);
+            else openTransactionForm({ editTx: tx });
+          });
+        });
+
+        lucide.createIcons();
+      };
+
+      // ============================================================
+      // 5. RENDER SCREEN 2: ACCOUNTS & POCKETS (Morph Animation)
+      // ============================================================
+      const renderAccounts = (withMorphAnimation = false) => {
+        const container = $('#accounts-cards-container');
+        const confirmed = state.transactions.filter((t) => t.status === 'confirmed' && t.type === 'expense');
+
+        container.innerHTML = state.accountGroups.map((grp, idx) => {
+          const childAccs = state.accounts.filter((a) => a.groupId === grp.id);
+          const childIds = childAccs.map((a) => a.id);
+          const grpExpense = confirmed.filter((t) => childIds.includes(t.accountId)).reduce((s, t) => s + t.amount, 0);
+          const grpTxCount = confirmed.filter((t) => childIds.includes(t.accountId)).length;
+          const activeSources = state.notificationSources.filter((s) => s.groupId === grp.id && s.enabled);
+
+          const animClass = withMorphAnimation
+            ? (idx < 3 ? 'card-morph-enter' : 'card-slide-enter')
+            : '';
+          const delayMs = withMorphAnimation ? idx * 55 : 0;
+
+          return `
+            <article class="institution-card p-5 ${animClass}" style="background:${grp.color}; box-shadow: 0 14px 28px -8px ${grp.glow}; animation-delay:${delayMs}ms;">
+              <div class="relative z-10 flex items-start justify-between gap-2 mb-5">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider opacity-75">${grp.type === 'cash' ? 'Manual' : grp.type === 'bank' ? 'Bank' : 'E-Wallet'}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-black/10 text-[10px] font-bold">${childAccs.length} ${childAccs.length > 1 ? 'Kantong/Sub' : 'Akun'}</span>
+                  </div>
+                  <h2 class="text-xl font-extrabold mt-1 tracking-tight">${escapeHTML(grp.name)}</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-black/12 text-[11px] font-bold inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full ${grp.type === 'cash' || activeSources.length > 0 ? 'bg-black' : 'bg-black/40'}"></span>
+                  ${grp.type === 'cash' ? 'Input Manual' : activeSources.length > 0 ? 'Listener Aktif' : 'Nonaktif'}
+                </span>
+              </div>
+
+              <div class="relative z-10 mb-4">
+                <p class="text-[11px] font-semibold opacity-75">Total pengeluaran bulan ini</p>
+                <p class="text-[24px] font-extrabold tabular-nums tracking-tight mt-0.5">${formatIDR(grpExpense)}</p>
+                <p class="text-[11px] font-medium opacity-75 mt-0.5">${grpTxCount} transaksi terkonfirmasi</p>
+              </div>
+
+              <!-- Clean Action Row Inside Card Boundary (WCAG AA + 48dp touch height) -->
+              <div class="relative z-10 flex items-center gap-2 pt-3 border-t border-black/10">
+                <button type="button" data-open-group="${grp.id}" class="flex-1 min-h-[44px] px-3 rounded-xl bg-black/12 hover:bg-black/20 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                  Rincian Kantong
+                </button>
+                <button type="button" data-filter-group="${grp.id}" class="min-h-[44px] px-3.5 rounded-xl bg-black/12 hover:bg-black/20 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer" title="Lihat transaksi di Beranda">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                  Transaksi
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        $$('[data-open-group]').forEach((btn) => {
+          btn.addEventListener('click', () => openAccountDetailModal(btn.dataset.openGroup));
+        });
+        $$('[data-filter-group]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.accountFilterId = btn.dataset.filterGroup;
+            state.txFilter = 'all';
+            switchScreen('home');
+          });
+        });
+
+        lucide.createIcons();
+      };
+
+      // ============================================================
+      // 6. RENDER SCREEN 3: ANALYTICS, TRANSFERS & AI SUMMARIZER
+      // ============================================================
+      const buildAnonymizedPayload = () => {
+        const mult = state.activePeriod === 'week' ? 0.35 : state.activePeriod === 'year' ? 9.4 : 1;
+        const confirmed = state.transactions.filter((t) => t.status === 'confirmed');
+        const expenseTx = confirmed.filter((t) => t.type === 'expense');
+        const incomeTotal = Math.round(confirmed.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0) * mult);
+        const transferTotal = Math.round(confirmed.filter((t) => t.type === 'transfer').reduce((s, t) => s + t.amount, 0) * mult);
+
+        const byCategory = {};
+        expenseTx.forEach((t) => {
+          const catName = getCategory(t.categoryId).name;
+          byCategory[catName] = (byCategory[catName] || 0) + Math.round(t.amount * mult);
+        });
+        const expenseTotal = Object.values(byCategory).reduce((a, b) => a + b, 0);
+
+        return {
+          period: state.activePeriod === 'week' ? '2026-W51' : state.activePeriod === 'year' ? '2026' : '2026-12',
+          currency: 'IDR',
+          pii_included: false,
+          totals: {
+            expense: expenseTotal,
+            income: incomeTotal,
+            net_cashflow: incomeTotal - expenseTotal,
+            internal_transfers_excluded_from_expense: transferTotal,
+            transaction_count: expenseTx.length,
+          },
+          expense_by_category: byCategory,
+        };
+      };
+
+      const hashPayload = (obj) => {
+        const str = JSON.stringify(obj);
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      };
+
+      const renderAnalytics = () => {
+        const payload = buildAnonymizedPayload();
+        $('#an-expense').textContent = `-${formatIDR(payload.totals.expense)}`;
+        $('#an-income').textContent = `+${formatIDR(payload.totals.income)}`;
+        const net = payload.totals.net_cashflow;
+        $('#an-net').textContent = `${net >= 0 ? '+' : '-'}${formatIDR(Math.abs(net))}`;
+        $('#an-transfer').textContent = `⇄ ${formatIDR(payload.totals.internal_transfers_excluded_from_expense)}`;
+
+        // Update AI Payload Preview & Cache Status
+        $('#ai-payload-json').textContent = JSON.stringify(payload, null, 2);
+        const payloadHash = hashPayload(payload);
+        const cached = state.aiCache[state.activePeriod];
+        if (cached && cached.hash === payloadHash) {
+          $('#ai-cache-badge').textContent = 'Cache Lokal Aktif';
+          $('#ai-cache-badge').className = 'px-2 py-1 rounded-full bg-[#DCFCE7] text-[#166534] text-[10px] font-bold';
+          $('#ai-result-box').innerHTML = cached.html;
+          $('#ai-result-box').classList.remove('hidden');
+          $('#ai-error-state').classList.add('hidden');
+        } else {
+          $('#ai-cache-badge').textContent = cached ? 'Data berubah • Perlu refresh' : 'Belum digenerate';
+          $('#ai-cache-badge').className = 'px-2 py-1 rounded-full bg-white/10 text-[10px] font-semibold text-noe-darkTextSecondary';
+          $('#ai-result-box').classList.add('hidden');
+          $('#ai-error-state').classList.add('hidden');
+        }
+
+        // Category Breakdown & Doughnut Chart
+        const entries = Object.entries(payload.expense_by_category).sort((a, b) => b[1] - a[1]);
+        const labels = entries.map((e) => e[0]);
+        const values = entries.map((e) => e[1]);
+        const palette = ['#FDE047', '#2DF0B5', '#38B6FF', '#FFA94D', '#C09BFF', '#94A3B8'];
+
+        if (state.categoryChart) state.categoryChart.destroy();
+        state.categoryChart = new Chart($('#chart-category'), {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: palette.slice(0, labels.length),
+              borderColor: '#1C2026',
+              borderWidth: 3,
+              hoverOffset: 6,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${formatIDR(ctx.raw)}`,
+                },
+              },
+            },
+          },
+        });
+
+        $('#category-breakdown-list').innerHTML = entries.map(([name, val], i) => {
+          const pct = payload.totals.expense > 0 ? Math.round((val / payload.totals.expense) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[i % palette.length]};"></span>
+                <span class="text-white font-medium truncate">${escapeHTML(name)}</span>
+                <span class="text-noe-darkTextMuted tabular-nums">${pct}%</span>
+              </div>
+              <span class="font-bold text-white tabular-nums">${formatIDR(val)}</span>
+            </div>
+          `;
+        }).join('');
+
+        // Trend Bar Chart
+        const trendLabels = state.activePeriod === 'week'
+          ? ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+          : state.activePeriod === 'year'
+            ? ['Q1', 'Q2', 'Q3', 'Q4']
+            : ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4'];
+        const expSeries = state.activePeriod === 'week'
+          ? [120000, 85000, 210000, 145000, 310000, 185000, 70500]
+          : state.activePeriod === 'year'
+            ? [11200000, 10850000, 12400000, 9850000]
+            : [420000, 385000, 560000, payload.totals.expense - 1000000 > 0 ? 480000 : 350000];
+        const incSeries = state.activePeriod === 'week'
+          ? [0, 0, 0, 0, 0, 350000, 0]
+          : state.activePeriod === 'year'
+            ? [37500000, 37500000, 38200000, 37500000]
+            : [0, 0, 12500000, 0];
+
+        if (state.trendChart) state.trendChart.destroy();
+        state.trendChart = new Chart($('#chart-trend'), {
+          type: 'bar',
+          data: {
+            labels: trendLabels,
+            datasets: [
+              { label: 'Pengeluaran', data: expSeries, backgroundColor: '#FDE047', borderRadius: 6, barPercentage: 0.65 },
+              { label: 'Pemasukan', data: incSeries, backgroundColor: '#2DF0B5', borderRadius: 6, barPercentage: 0.65 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#A1A8B3', font: { size: 11 } } },
+              y: {
+                grid: { color: 'rgba(255,255,255,0.06)' },
+                ticks: { color: '#767E8A', font: { size: 10 }, callback: (v) => v >= 1000000 ? `${v / 1000000}jt` : `${v / 1000}rb` },
+              },
+            },
+            plugins: {
+              legend: { labels: { color: '#A1A8B3', boxWidth: 10, font: { size: 11 } } },
+            },
+          },
+        });
+
+        // Separate Transfer History Table
+        const transfers = state.transactions.filter((t) => t.type === 'transfer' && t.status !== 'rejected');
+        $('#transfer-count-pill').textContent = `${transfers.length} item`;
+        $('#transfer-table-body').innerHTML = transfers.length === 0
+          ? `<tr><td colspan="4" class="text-center text-noe-darkTextMuted py-5">Belum ada perpindahan uang pada periode ini.</td></tr>`
+          : transfers.map((t) => {
+            const fromAcc = getAccount(t.accountId).name;
+            const toAcc = t.destAccountId ? getAccount(t.destAccountId).name : 'Rekening Sendiri';
+            return `
+              <tr>
+                <td data-label="Rute">
+                  <div class="font-semibold text-white">${escapeHTML(fromAcc)} → ${escapeHTML(toAcc)}</div>
+                  <div class="text-[11px] text-noe-darkTextMuted">${escapeHTML(t.date)} • ${escapeHTML(t.time)}</div>
+                </td>
+                <td data-label="Nominal" class="font-bold tabular-nums text-[#D5DAE2]">⇄ ${formatIDR(t.amount)}</td>
+                <td data-label="Status">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.paired ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#E0F2FE] text-[#075985]'}">
+                    ${t.paired ? 'Paired 2-Sisi' : 'Manual'}
+                  </span>
+                </td>
+                <td data-label="Aksi">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-edit-transfer="${t.id}" class="px-2 py-1 rounded-lg bg-[#232830] hover:bg-[#2E3540] text-[11px] text-white cursor-pointer">Edit</button>
+                    <button type="button" data-del-transfer="${t.id}" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] text-rose-200 cursor-pointer">Hapus</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+        $$('[data-edit-transfer]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tx = state.transactions.find((t) => t.id === btn.dataset.editTransfer);
+            if (tx) openTransactionForm({ editTx: tx });
+          });
+        });
+        $$('[data-del-transfer]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.transactions = state.transactions.filter((t) => t.id !== btn.dataset.delTransfer);
+            showToast('Catatan perpindahan uang dihapus.', 'info');
+            renderAnalytics();
+            renderHome();
+          });
+        });
+      };
+
+      // ============================================================
+      // 7. RENDER SCREEN 4: INBOX (PENDING & FAILED PARSE)
+      // ============================================================
+      const renderInbox = () => {
+        const pendingList = state.transactions.filter((t) => t.status === 'pending_confirmation');
+        $('#count-pending-tab').textContent = pendingList.length;
+        $('#count-failed-tab').textContent = state.failedStaging.length;
+
+        const isPending = state.inboxTab === 'pending';
+        $('#inbox-tab-pending').className = isPending
+          ? 'min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold transition cursor-pointer'
+          : 'min-h-[44px] rounded-xl text-noe-darkTextSecondary hover:text-white text-xs font-bold transition cursor-pointer';
+        $('#inbox-tab-failed').className = !isPending
+          ? 'min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold transition cursor-pointer'
+          : 'min-h-[44px] rounded-xl text-noe-darkTextSecondary hover:text-white text-xs font-bold transition cursor-pointer';
+
+        $('#inbox-pending-panel').classList.toggle('hidden', !isPending);
+        $('#inbox-failed-panel').classList.toggle('hidden', isPending);
+
+        // Render Pending Confirmations
+        $('#inbox-pending-panel').innerHTML = pendingList.length === 0
+          ? `<div class="rounded-[20px] bg-[#1C2026] border border-white/[0.08] p-8 text-center">
+              <i data-lucide="check-circle-2" class="w-8 h-8 text-noe-gopay mx-auto mb-2"></i>
+              <p class="text-sm font-bold text-white">Semua transaksi besar sudah dikonfirmasi</p>
+              <p class="text-xs text-noe-darkTextSecondary mt-1">Tidak ada antrean yang tertahan.</p>
+            </div>`
+          : pendingList.map((tx) => {
+            const acc = getAccount(tx.accountId);
+            const fxNote = tx.currency !== 'IDR'
+              ? `<span class="px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#075985] text-[10px] font-bold">Valas ${tx.currency} ${(tx.originalMinor / 100).toFixed(2)}</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">Nominal Besar</span>`;
+            return `
+              <div class="rounded-[20px] bg-[#1C2026] border border-white/10 p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    ${fxNote}
+                    <h3 class="text-sm font-bold text-white mt-1.5">${escapeHTML(tx.merchant)}</h3>
+                    <p class="text-xs text-noe-darkTextSecondary">${escapeHTML(acc.name)} • ${tx.date} ${tx.time}</p>
+                  </div>
+                  <p class="text-base font-extrabold text-white tabular-nums">${formatIDR(tx.amount)}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-confirm-tx="${tx.id}" class="min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold cursor-pointer">Konfirmasi</button>
+                  <button type="button" data-open-confirm-modal="${tx.id}" class="min-h-[44px] rounded-xl bg-[#232830] text-white text-xs font-semibold cursor-pointer">Opsi Lain / Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+        // Render Failed Parse Staging Queue
+        $('#inbox-failed-panel').innerHTML = state.failedStaging.length === 0
+          ? `<div class="rounded-[20px] bg-[#1C2026] border border-white/[0.08] p-8 text-center">
+              <i data-lucide="sparkles" class="w-8 h-8 text-noe-gopay mx-auto mb-2"></i>
+              <p class="text-sm font-bold text-white">Nol kegagalan parser</p>
+              <p class="text-xs text-noe-darkTextSecondary mt-1">Semua notifikasi transaksi berhasil dicatat otomatis.</p>
+            </div>`
+          : state.failedStaging.map((f) => `
+            <div class="rounded-[20px] bg-[#1C2026] border border-rose-400/25 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-[10px] font-bold">Gagal Catat</span>
+                <span class="text-[11px] text-noe-darkTextSecondary">${escapeHTML(f.postedAt)}</span>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-white">${escapeHTML(f.appLabel)} • ${escapeHTML(f.titleMasked)}</p>
+                <p class="text-[11px] text-noe-darkTextMuted mt-0.5">${escapeHTML(f.reason)}</p>
+              </div>
+              <div class="rounded-xl bg-[#121417] border border-white/[0.07] p-2.5 font-mono text-[11px] text-noe-darkTextSecondary">
+                ${escapeHTML(f.bodyMasked)}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-resolve-failed="${f.id}" class="min-h-[44px] rounded-xl bg-white text-noe-ink text-xs font-bold cursor-pointer">Input Manual</button>
+                <button type="button" data-dismiss-failed="${f.id}" class="min-h-[44px] rounded-xl bg-[#232830] text-noe-darkTextSecondary hover:text-white text-xs font-semibold cursor-pointer">Abaikan</button>
+              </div>
+            </div>
+          `).join('');
+
+        $$('[data-confirm-tx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tx = state.transactions.find((t) => t.id === btn.dataset.confirmTx);
+            if (!tx) return;
+            tx.status = 'confirmed';
+            tx.updatedAt = new Date().toISOString();
+            showToast(`Transaksi ${tx.merchant} dikonfirmasi masuk total pengeluaran.`, 'success');
+            renderInbox();
+            renderHome();
+          });
+        });
+        $$('[data-open-confirm-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => openLargeConfirmModal(btn.dataset.openConfirmModal));
+        });
+        $$('[data-resolve-failed]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const failItem = state.failedStaging.find((f) => f.id === btn.dataset.resolveFailed);
+            if (failItem) openTransactionForm({ failedItem: failItem });
+          });
+        });
+        $$('[data-dismiss-failed]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.failedStaging = state.failedStaging.filter((f) => f.id !== btn.dataset.dismissFailed);
+            showToast('Notifikasi gagal catat diabaikan.', 'info');
+            renderInbox();
+            renderHome();
+          });
+        });
+
+        lucide.createIcons();
+      };
+
+      // ============================================================
+      // 8. RENDER SCREEN 5: SETTINGS (SOURCES, RULES, CSV, SECURITY)
+      // ============================================================
+      const renderSettings = () => {
+        // Tab switcher visual
+        $$('.settings-pill').forEach((btn) => {
+          const active = btn.dataset.settingsTab === state.settingsTab;
+          btn.className = active
+            ? 'settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold bg-white text-noe-ink cursor-pointer'
+            : 'settings-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1C2026] text-noe-darkTextSecondary cursor-pointer';
+        });
+        ['sources', 'rules', 'csv', 'security'].forEach((t) => {
+          $('#settings-panel-' + t).classList.toggle('hidden', state.settingsTab !== t);
+        });
+
+        // Listener status badge
+        const badge = $('#settings-listener-badge');
+        badge.textContent = state.listenerHealthy ? 'Aktif' : 'Terputus';
+        badge.className = state.listenerHealthy
+          ? 'px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-bold'
+          : 'px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold';
+
+        // Sources list (11 presets)
+        const enabledCount = state.notificationSources.filter((s) => s.enabled).length;
+        $('#enabled-sources-count').textContent = `${enabledCount}/${state.notificationSources.length} aktif`;
+        $('#settings-sources-list').innerHTML = state.notificationSources.map((src) => `
+          <label class="py-3 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${escapeHTML(src.label)}</p>
+              <p class="text-[11px] text-noe-darkTextMuted font-mono truncate">${escapeHTML(src.pkg)}</p>
+              <p class="text-[10px] text-noe-darkTextSecondary mt-0.5">${escapeHTML(src.note)}</p>
+            </div>
+            <input type="checkbox" data-toggle-source="${src.id}" ${src.enabled ? 'checked' : ''} class="w-5 h-5 accent-[#2DF0B5] shrink-0 cursor-pointer" />
+          </label>
+        `).join('');
+
+        $$('[data-toggle-source]').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const src = state.notificationSources.find((s) => s.id === cb.dataset.toggleSource);
+            if (!src) return;
+            src.enabled = cb.checked;
+            showToast(`${src.label} ${src.enabled ? 'diaktifkan' : 'dinonaktifkan'} • rules_snapshot.json disinkronkan.`, 'success');
+            renderSettings();
+          });
+        });
+
+        // Populate Tester Package Dropdown
+        $('#tester-package-select').innerHTML = state.notificationSources.map((s) =>
+          `<option value="${s.id}">${escapeHTML(s.label)} (${escapeHTML(s.pkg)})</option>`
+        ).join('');
+
+        // Parser Rules Table
+        $('#parser-rules-tbody').innerHTML = state.parserRules.map((r) => {
+          const src = getSource(r.sourceId);
+          const dirLabel = r.direction === 'ignore_promo' ? 'Abaikan Promo'
+            : r.direction === 'transfer' ? 'Transfer'
+            : r.direction === 'income' ? 'Pemasukan' : 'Pengeluaran';
+          return `
+            <tr>
+              <td data-label="Rule">
+                <div class="font-semibold text-white">${escapeHTML(r.name)}</div>
+                <div class="text-[10px] text-noe-darkTextMuted font-mono">${escapeHTML(src.label)}</div>
+              </td>
+              <td data-label="Arah" class="text-xs text-noe-darkTextSecondary">${dirLabel}</td>
+              <td data-label="Status">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.active ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}">
+                  ${r.active ? (r.custom ? 'Custom' : 'Active') : 'Paused'}
+                </span>
+              </td>
+              <td data-label="Aksi">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-edit-rule="${r.id}" class="px-2 py-1 rounded-lg bg-[#232830] hover:bg-[#2E3540] text-[11px] text-white cursor-pointer">Edit</button>
+                  <button type="button" data-del-rule="${r.id}" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] text-rose-200 cursor-pointer">Hapus</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        $$('[data-edit-rule]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const rule = state.parserRules.find((r) => r.id === btn.dataset.editRule);
+            if (rule) openRuleModal(rule);
+          });
+        });
+        $$('[data-del-rule]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.parserRules = state.parserRules.filter((r) => r.id !== btn.dataset.delRule);
+            showToast('Rule parser dihapus & snapshot diperbarui.', 'info');
+            renderSettings();
+          });
+        });
+
+        // CSV Export Logs Table
+        $('#csv-logs-tbody').innerHTML = state.csvLogs.map((log) => `
+          <tr>
+            <td data-label="File" class="font-mono text-xs text-white">${escapeHTML(log.fileName)}</td>
+            <td data-label="Baris" class="tabular-nums text-noe-darkTextSecondary">${log.rowCount}</td>
+            <td data-label="Status">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${log.status === 'Synced' ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}">
+                ${escapeHTML(log.status)}
+              </span>
+            </td>
+            <td data-label="Tanggal" class="text-[11px] text-noe-darkTextMuted tabular-nums">${escapeHTML(log.exportedAt)}</td>
+          </tr>
+        `).join('');
+
+        // Security inputs
+        $('#input-threshold').value = state.threshold;
+        $('#toggle-biometric').checked = state.biometricEnabled;
+        $('#toggle-face').checked = state.faceEnabled;
+        $('#input-gemini-key').value = state.geminiKey;
+        const keyBadge = $('#apikey-status-badge');
+        keyBadge.textContent = state.geminiKey.trim() ? 'Tersimpan' : 'Kosong';
+        keyBadge.className = state.geminiKey.trim()
+          ? 'px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[10px] font-bold'
+          : 'px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold';
+      };
+
+      // ============================================================
+      // 9. MODALS: LARGE CONFIRM, TX FORM, ACCOUNT DETAIL, RULES
+      // ============================================================
+      const openLargeConfirmModal = (txId) => {
+        const tx = state.transactions.find((t) => t.id === txId)
+          || state.transactions.find((t) => t.status === 'pending_confirmation');
+        if (!tx) return;
+
+        const acc = getAccount(tx.accountId);
+        const isFx = tx.currency !== 'IDR';
+        $('#large-confirm-title').textContent = isFx ? 'Konfirmasi Transaksi Valas' : 'Konfirmasi Nominal Besar';
+        $('#large-confirm-subtitle').textContent = isFx
+          ? `Terdeteksi ${tx.currency} ${(tx.originalMinor / 100).toFixed(2)} — verifikasi nilai IDR`
+          : `Melebihi ambang batas ${formatIDR(state.threshold)}`;
+
+        $('#large-confirm-body').innerHTML = `
+          <div class="rounded-2xl bg-[#121417] border border-white/10 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-noe-darkTextSecondary">${escapeHTML(acc.name)}</span>
+              <span class="text-xs text-noe-darkTextMuted">${tx.date} • ${tx.time}</span>
+            </div>
+            <p class="text-base font-bold text-white">${escapeHTML(tx.merchant)}</p>
+            <p class="text-2xl font-extrabold text-noe-jago tabular-nums">${formatIDR(tx.amount)}</p>
+            ${tx.note ? `<p class="text-xs text-noe-darkTextSecondary">${escapeHTML(tx.note)}</p>` : ''}
+          </div>
+          <div class="space-y-2">
+            <button type="button" id="dlg-confirm-expense" class="w-full min-h-[48px] rounded-full bg-white text-noe-ink text-xs font-bold hover:bg-neutral-100 transition cursor-pointer" autofocus>
+              Konfirmasi sebagai Pengeluaran
+            </button>
+            <button type="button" id="dlg-confirm-transfer" class="w-full min-h-[44px] rounded-full bg-[#232830] border border-white/10 text-white text-xs font-semibold hover:bg-[#2E3540] transition cursor-pointer">
+              Ubah Jadi Perpindahan Uang (Transfer)
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="dlg-confirm-edit" class="min-h-[44px] rounded-full bg-[#232830] text-noe-darkTextSecondary hover:text-white text-xs font-semibold cursor-pointer">
+                Edit Detail / Kurs
+              </button>
+              <button type="button" id="dlg-confirm-reject" class="min-h-[44px] rounded-full bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 text-xs font-bold cursor-pointer">
+                Tolak / Promo
+              </button>
+            </div>
+          </div>
+        `;
+
+        const dlg = $('#modal-large-confirm');
+        $('#dlg-confirm-expense').addEventListener('click', () => {
+          tx.status = 'confirmed';
+          tx.updatedAt = new Date().toISOString();
+          dlg.close();
+          showToast('Transaksi besar dikonfirmasi dan masuk total pengeluaran.', 'success');
+          refreshActiveScreen();
+        });
+        $('#dlg-confirm-transfer').addEventListener('click', () => {
+          tx.type = 'transfer';
+          tx.status = 'confirmed';
+          tx.destAccountId = tx.accountId === 'acc_jago_main' ? 'acc_bca' : 'acc_jago_main';
+          tx.categoryId = null;
+          tx.updatedAt = new Date().toISOString();
+          dlg.close();
+          showToast('Dipindahkan ke catatan Perpindahan Uang (terpisah dari pengeluaran).', 'info');
+          refreshActiveScreen();
+        });
+        $('#dlg-confirm-edit').addEventListener('click', () => {
+          dlg.close();
+          openTransactionForm({ editTx: tx });
+        });
+        $('#dlg-confirm-reject').addEventListener('click', () => {
+          tx.status = 'rejected';
+          dlg.close();
+          showToast('Transaksi ditolak dan tidak dihitung.', 'warn');
+          refreshActiveScreen();
+        });
+
+        if (!dlg.open) dlg.showModal();
+      };
+
+      const setTxFormType = (type) => {
+        $('#tx-type-input').value = type;
+        $$('.tx-type-btn').forEach((b) => {
+          const active = b.dataset.formType === type;
+          b.className = active
+            ? 'tx-type-btn py-2 rounded-lg text-xs font-bold bg-white text-noe-ink cursor-pointer'
+            : 'tx-type-btn py-2 rounded-lg text-xs font-bold text-noe-darkTextSecondary cursor-pointer';
+        });
+        $('#tx-dest-wrap').classList.toggle('hidden', type !== 'transfer');
+        $('#tx-category-wrap').classList.toggle('hidden', type === 'transfer');
+        $('#tx-account-label').textContent = type === 'transfer' ? 'Akun / Kantong Asal' : 'Akun / Kantong Sumber';
+
+        // Refresh category dropdown matching kind
+        if (type !== 'transfer') {
+          const cats = state.categories.filter((c) => c.kind === type);
+          $('#tx-category-select').innerHTML = cats.map((c) => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+        }
+      };
+
+      const openTransactionForm = ({ editTx = null, failedItem = null } = {}) => {
+        const form = $('#tx-form');
+        form.reset();
+        form.querySelectorAll('.user-invalid-fallback').forEach((el) => el.classList.remove('user-invalid-fallback'));
+
+        // Populate account selects
+        const accOptions = state.accounts.map((a) => `<option value="${a.id}">${escapeHTML(a.name)}</option>`).join('');
+        $('#tx-account-select').innerHTML = accOptions;
+        $('#tx-dest-select').innerHTML = accOptions;
+
+        $('#tx-edit-id').value = editTx ? editTx.id : '';
+        $('#tx-failed-id').value = failedItem ? failedItem.id : '';
+        $('#tx-failed-preview-box').classList.toggle('hidden', !failedItem);
+        $('#btn-delete-tx').classList.toggle('hidden', !editTx);
+
+        if (failedItem) {
+          $('#tx-form-title').textContent = 'Input Manual (Gagal Catat)';
+          $('#tx-form-subtitle').textContent = `Dari notifikasi ${failedItem.appLabel}`;
+          $('#tx-failed-preview-text').textContent = `${failedItem.titleMasked} — ${failedItem.bodyMasked}`;
+          setTxFormType('expense');
+          $('#tx-amount-input').value = failedItem.suggestedAmount || '';
+          $('#tx-account-select').value = failedItem.suggestedAccountId || 'acc_jago_main';
+          $('#tx-merchant-input').value = '';
+          $('#tx-date-input').value = '2026-12-22';
+          $('#tx-time-input').value = '12:18';
+          $('#tx-note-input').value = 'Input dari notifikasi gagal catat';
+        } else if (editTx) {
+          $('#tx-form-title').textContent = 'Detail & Edit Transaksi';
+          $('#tx-form-subtitle').textContent = editTx.sourceType === 'notification' ? 'Tercatat otomatis dari notifikasi' : 'Transaksi manual';
+          setTxFormType(editTx.type);
+          $('#tx-amount-input').value = editTx.amount;
+          $('#tx-merchant-input').value = editTx.merchant;
+          $('#tx-account-select').value = editTx.accountId;
+          if (editTx.destAccountId) $('#tx-dest-select').value = editTx.destAccountId;
+          if (editTx.categoryId) $('#tx-category-select').value = editTx.categoryId;
+          $('#tx-date-input').value = editTx.date;
+          $('#tx-time-input').value = editTx.time;
+          $('#tx-note-input').value = editTx.note || '';
+        } else {
+          $('#tx-form-title').textContent = 'Catat Transaksi Manual';
+          $('#tx-form-subtitle').textContent = 'Cocok untuk pembayaran tunai atau catatan baru';
+          setTxFormType('expense');
+          $('#tx-account-select').value = 'acc_cash';
+          $('#tx-dest-select').value = 'acc_jago_main';
+          $('#tx-date-input').value = '2026-12-22';
+          $('#tx-time-input').value = '16:37';
+        }
+
+        const dlg = $('#modal-tx-form');
+        if (!dlg.open) dlg.showModal();
+      };
+
+      const openAccountDetailModal = (groupId) => {
+        const grp = getGroup(groupId);
+        const pockets = state.accounts.filter((a) => a.groupId === groupId);
+        const confirmed = state.transactions.filter((t) => t.status === 'confirmed' && t.type === 'expense');
+        const totalGrp = confirmed.filter((t) => pockets.some((p) => p.id === t.accountId)).reduce((s, t) => s + t.amount, 0);
+
+        $('#account-detail-title').textContent = grp.name;
+        $('#account-detail-subtitle').textContent = `Total gabungan seluruh kantong: ${formatIDR(totalGrp)}`;
+
+        $('#account-detail-body').innerHTML = `
+          <div class="rounded-2xl p-4" style="background:${grp.color}; color:${'#0B1218'};">
+            <p class="text-[11px] font-bold uppercase opacity-75">Ringkasan Institusi • Des 2026</p>
+            <p class="text-2xl font-extrabold tabular-nums mt-1">${formatIDR(totalGrp)}</p>
+            <p class="text-xs font-semibold opacity-80 mt-1">${pockets.length} Kantong / Sub-Akun terdaftar</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-noe-darkTextSecondary">Rincian per Kantong</h2>
+              <button type="button" id="btn-detail-add-pocket" class="text-xs font-bold text-noe-gopay hover:underline cursor-pointer">+ Tambah Kantong</button>
+            </div>
+            ${pockets.map((p) => {
+              const pTx = confirmed.filter((t) => t.accountId === p.id);
+              const pSum = pTx.reduce((s, t) => s + t.amount, 0);
+              const pct = totalGrp > 0 ? Math.round((pSum / totalGrp) * 100) : 0;
+              return `
+                <div class="rounded-2xl bg-[#121417] border border-white/10 p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-white truncate">${escapeHTML(p.name)}</p>
+                      <p class="text-[11px] text-noe-darkTextMuted">Alias deteksi: ${escapeHTML(p.aliases || '-')}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="text-sm font-bold text-white tabular-nums">${formatIDR(pSum)}</p>
+                      <p class="text-[11px] text-noe-darkTextSecondary tabular-nums">${pTx.length} trx • ${pct}%</p>
+                    </div>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mt-2.5">
+                    <div class="h-full rounded-full" style="width:${pct}%; background:${grp.color};"></div>
+                  </div>
+                  <button type="button" data-filter-pocket="${p.id}" class="mt-2.5 text-[11px] font-semibold text-noe-bca hover:underline cursor-pointer">
+                    Lihat transaksi kantong ini →
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        const dlg = $('#modal-account-detail');
+        $('#btn-detail-add-pocket').addEventListener('click', () => {
+          dlg.close();
+          openAddPocketModal(groupId);
+        });
+        $$('[data-filter-pocket]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dlg.close();
+            state.accountFilterId = btn.dataset.filterPocket;
+            state.txFilter = 'all';
+            switchScreen('home');
+          });
+        });
+
+        if (!dlg.open) dlg.showModal();
+      };
+
+      const openAddPocketModal = (preselectGroupId = 'grp_jago') => {
+        const form = $('#add-pocket-form');
+        form.reset();
+        $('#pocket-group-select').innerHTML = state.accountGroups.map((g) =>
+          `<option value="${g.id}" ${g.id === preselectGroupId ? 'selected' : ''}>${escapeHTML(g.name)}</option>`
+        ).join('');
+        $('#modal-add-pocket').showModal();
+      };
+
+      const openRuleModal = (editRule = null) => {
+        const form = $('#rule-form');
+        form.reset();
+        $('#rule-source-select').innerHTML = state.notificationSources.map((s) =>
+          `<option value="${s.id}">${escapeHTML(s.label)}</option>`
+        ).join('');
+        $('#rule-edit-id').value = editRule ? editRule.id : '';
+        $('#rule-form-title').textContent = editRule ? 'Edit Parser Rule' : 'Tambah Parser Rule Kustom';
+        if (editRule) {
+          $('#rule-name-input').value = editRule.name;
+          $('#rule-source-select').value = editRule.sourceId;
+          $('#rule-direction-select').value = editRule.direction;
+          $('#rule-pattern-input').value = editRule.pattern;
+        }
+        $('#modal-rule-form').showModal();
+      };
+
+      const refreshActiveScreen = () => {
+        if (state.activeScreen === 'home') renderHome();
+        else if (state.activeScreen === 'accounts') renderAccounts(false);
+        else if (state.activeScreen === 'analytics') renderAnalytics();
+        else if (state.activeScreen === 'inbox') renderInbox();
+        else if (state.activeScreen === 'settings') renderSettings();
+        else renderHome();
+      };
+
+      // ============================================================
+      // 10. EVENT BINDINGS & MOCK NATIVE SIMULATORS
+      // ============================================================
+      const bindEvents = () => {
+        // Primary Bottom Nav
+        $$('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchScreen(btn.dataset.nav));
+        });
+
+        // Edge-peeking card stack on Home -> Morph to Accounts tab
+        $('#peeking-card-stack').addEventListener('click', () => switchScreen('accounts', { morph: true }));
+
+        // Top bar navigation
+        $('#btn-open-settings').addEventListener('click', () => switchScreen('settings'));
+        $('#btn-open-inbox').addEventListener('click', () => switchScreen('inbox'));
+        $$('[data-back-home]').forEach((btn) => {
+          btn.addEventListener('click', () => switchScreen('home'));
+        });
+
+        // Home Quick Buttons & Search/Filters
+        $('#btn-quick-manual').addEventListener('click', () => openTransactionForm());
+        $('#btn-empty-add-tx').addEventListener('click', () => openTransactionForm());
+        $('#btn-quick-ai').addEventListener('click', () => switchScreen('analytics', { focusAI: true }));
+        $('#home-pending-strip').addEventListener('click', () => openLargeConfirmModal());
+        $('#btn-fix-listener').addEventListener('click', () => {
+          state.settingsTab = 'sources';
+          switchScreen('settings');
+        });
+
+        $('#btn-toggle-tx-search').addEventListener('click', () => {
+          const wrap = $('#home-search-wrap');
+          wrap.classList.toggle('hidden');
+          if (!wrap.classList.contains('hidden')) $('#home-search-input').focus();
+        });
+        $('#btn-toggle-tx-filters').addEventListener('click', () => {
+          $('#home-filter-pills').classList.toggle('hidden');
+        });
+        $('#home-search-input').addEventListener('input', (e) => {
+          state.txSearch = e.target.value;
+          renderHome();
+        });
+        $$('.tx-filter-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            state.txFilter = pill.dataset.txFilter;
+            $$('.tx-filter-pill').forEach((p) => {
+              const active = p.dataset.txFilter === state.txFilter;
+              p.className = active
+                ? 'tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-ink text-white cursor-pointer transition'
+                : 'tx-filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-noe-sheetSubtle text-noe-inkSecondary hover:bg-neutral-200 cursor-pointer transition';
+            });
+            renderHome();
+          });
+        });
+        $('#btn-clear-account-filter').addEventListener('click', () => {
+          state.accountFilterId = null;
+          renderHome();
+        });
+
+        // Accounts Screen Add Pocket
+        $('#btn-add-pocket-top').addEventListener('click', () => openAddPocketModal('grp_jago'));
+
+        // Analytics Period Switcher
+        $$('.period-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activePeriod = btn.dataset.period;
+            $$('.period-btn').forEach((b) => {
+              const active = b.dataset.period === state.activePeriod;
+              b.className = active
+                ? 'period-btn px-2.5 py-1.5 rounded-full bg-white text-noe-ink cursor-pointer transition'
+                : 'period-btn px-2.5 py-1.5 rounded-full text-noe-darkTextSecondary cursor-pointer transition';
+            });
+            renderAnalytics();
+          });
+        });
+
+        // MOCK: Gemini AI Summarizer Generation with Local Hash Cache
+        const runAiSummary = (simulateError = false) => {
+          const loading = $('#ai-loading-state');
+          const errBox = $('#ai-error-state');
+          const resultBox = $('#ai-result-box');
+          errBox.classList.add('hidden');
+
+          const payload = buildAnonymizedPayload();
+          const hash = hashPayload(payload);
+          const cached = state.aiCache[state.activePeriod];
+
+          if (!simulateError && cached && cached.hash === hash) {
+            resultBox.innerHTML = cached.html;
+            resultBox.classList.remove('hidden');
+            showToast('Menampilkan cache lokal — 0 kuota Gemini Free Tier terpakai.', 'success');
+            return;
+          }
+
+          resultBox.classList.add('hidden');
+          loading.classList.remove('hidden');
+
+          setTimeout(() => {
+            loading.classList.add('hidden');
+            if (simulateError) {
+              errBox.classList.remove('hidden');
+              showToast('Simulasi Error 429: Kuota sementara penuh.', 'error');
+              return;
+            }
+            const topCat = Object.entries(payload.expense_by_category).sort((a, b) => b[1] - a[1])[0] || ['Lainnya', 0];
+            const saveRate = payload.totals.income > 0
+              ? Math.round(((payload.totals.income - payload.totals.expense) / payload.totals.income) * 100)
+              : 0;
+            const html = `
+              <p class="font-bold text-white">Ringkasan Cerdas (${payload.period})</p>
+              <ul class="list-disc pl-4 space-y-1.5">
+                <li><strong>Pos Terbesar:</strong> Kategori <strong>${escapeHTML(topCat[0])}</strong> menyumbang <strong>${formatIDR(topCat[1])}</strong> dari total pengeluaran ${formatIDR(payload.totals.expense)}.</li>
+                <li><strong>Kesehatan Arus Kas:</strong> Net cashflow positif <strong>${formatIDR(payload.totals.net_cashflow)}</strong> (rasio tabungan ~<strong>${saveRate}%</strong>).</li>
+                <li><strong>Perpindahan Uang Terpisah:</strong> Sebesar <strong>${formatIDR(payload.totals.internal_transfers_excluded_from_expense)}</strong> tercatat rapi sebagai transfer internal tanpa menggelembungkan pengeluaran.</li>
+              </ul>
+              <p class="text-[10px] text-noe-darkTextMuted pt-1 border-t border-white/10">Estimasi ~380 token • Disimpan di cache SQLite (hash: ${hash}) • Tanpa data pribadi.</p>
+            `;
+            state.aiCache[state.activePeriod] = { hash, html };
+            resultBox.innerHTML = html;
+            resultBox.classList.remove('hidden');
+            $('#ai-cache-badge').textContent = 'Cache Lokal Aktif';
+            $('#ai-cache-badge').className = 'px-2 py-1 rounded-full bg-[#DCFCE7] text-[#166534] text-[10px] font-bold';
+            showToast('Ringkasan Gemini AI berhasil dibuat & disimpan ke cache lokal.', 'success');
+          }, 950);
+        };
+
+        $('#btn-generate-ai').addEventListener('click', () => runAiSummary(false));
+        $('#btn-retry-ai').addEventListener('click', () => runAiSummary(false));
+        $('#btn-sim-ai-error').addEventListener('click', () => runAiSummary(true));
+        $('#btn-toggle-ai-payload').addEventListener('click', () => {
+          $('#ai-payload-preview-box').classList.toggle('hidden');
+        });
+
+        // Inbox Sub-Tabs
+        $('#inbox-tab-pending').addEventListener('click', () => { state.inboxTab = 'pending'; renderInbox(); });
+        $('#inbox-tab-failed').addEventListener('click', () => { state.inboxTab = 'failed'; renderInbox(); });
+
+        // Settings Sub-Tabs
+        $$('.settings-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settingsTab = btn.dataset.settingsTab;
+            renderSettings();
+          });
+        });
+
+        $('#btn-test-listener-health').addEventListener('click', () => {
+          showToast(state.listenerHealthy
+            ? 'NotificationListenerService terhubung & sehat (terakhir dicek baru saja).'
+            : 'Service tidak terikat! Buka Panduan Restricted Settings.', state.listenerHealthy ? 'success' : 'error');
+        });
+        $('#btn-open-restricted-guide').addEventListener('click', () => $('#modal-restricted-guide').showModal());
+
+        // Rule Tester Samples & Runner
+        const samples = {
+          jago: { src: 'src_jago', text: 'Transaksi QRIS berhasil sebesar Rp 55.000 di FORE COFFEE dari Kantong Makan' },
+          shopee_promo: { src: 'src_shopee', text: 'Flash Sale 12.12! Klaim Voucher Cashback Rp 50.000 sekarang juga!' },
+          bca_transfer: { src: 'src_bca', text: 'Transfer berhasil Rp 750.000 ke rekening Bank Jago milik sendiri' },
+        };
+        $$('.sample-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const s = samples[btn.dataset.sample];
+            $('#tester-package-select').value = s.src;
+            $('#tester-body-input').value = s.text;
+          });
+        });
+        $('#btn-run-rule-tester').addEventListener('click', () => {
+          const srcId = $('#tester-package-select').value;
+          const text = $('#tester-body-input').value.trim();
+          const box = $('#tester-result-box');
+          if (!text) {
+            showToast('Tempel teks notifikasi terlebih dahulu.', 'warn');
+            return;
+          }
+          box.classList.remove('hidden');
+          const rules = state.parserRules
+            .filter((r) => r.active && r.sourceId === srcId)
+            .sort((a, b) => a.priority - b.priority);
+
+          let matched = null;
+          for (const r of rules) {
+            try {
+              if (new RegExp(r.pattern, 'i').test(text)) { matched = r; break; }
+            } catch (_) {}
+          }
+          const amtMatch = text.match(/rp\s?([\d.,]+)/i);
+          const parsedAmt = amtMatch ? parseInt(amtMatch[1].replace(/[.,]/g, ''), 10) : null;
+          const pocketMatch = text.match(/kantong\s+([a-z]+)/i);
+
+          if (matched && matched.direction === 'ignore_promo') {
+            box.innerHTML = `<p class="font-bold text-noe-jago">DIBUANG DI RAM (Promo/OTP)</p><p class="text-noe-darkTextSecondary">Cocok aturan: <strong>${escapeHTML(matched.name)}</strong>. Tidak masuk SQLite.</p>`;
+          } else if (matched && parsedAmt) {
+            box.innerHTML = `
+              <p class="font-bold text-noe-gopay">BERHASIL DI-PARSE</p>
+              <p class="text-white">Aturan: <strong>${escapeHTML(matched.name)}</strong> (${matched.direction})</p>
+              <p class="text-white tabular-nums">Nominal: <strong>${formatIDR(parsedAmt)}</strong> ${parsedAmt >= state.threshold ? '(Memicu Pop-up Konfirmasi)' : '(Auto-Record)'}</p>
+              <p class="text-noe-darkTextSecondary">Kantong terdeteksi: <strong>${pocketMatch ? 'Kantong ' + escapeHTML(pocketMatch[1]) : 'Fallback Kantong Utama'}</strong></p>
+            `;
+          } else {
+            box.innerHTML = `<p class="font-bold text-rose-300">GAGAL PARSE (parse_failed)</p><p class="text-noe-darkTextSecondary">Akan masuk antrean Gagal Catat &amp; memicu notifikasi input manual.</p>`;
+          }
+        });
+
+        $('#btn-open-add-rule').addEventListener('click', () => openRuleModal());
+
+        // Real CSV Export (Simulates Android SAF Save)
+        $('#btn-export-csv-saf').addEventListener('click', () => {
+          const scope = $('#csv-scope-select').value;
+          const rows = state.transactions.filter((t) => t.status !== 'rejected');
+          const header = ['id', 'date', 'time', 'type', 'status', 'amount_idr', 'currency', 'account', 'destination_account', 'category', 'merchant', 'note'];
+          const csvLines = [header.join(',')];
+          rows.forEach((t) => {
+            const fields = [
+              t.id, t.date, t.time, t.type, t.status, t.amount, t.currency,
+              getAccount(t.accountId).name,
+              t.destAccountId ? getAccount(t.destAccountId).name : '',
+              t.categoryId ? getCategory(t.categoryId).name : '',
+              t.merchant,
+              t.note || '',
+            ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+            csvLines.push(fields.join(','));
+          });
+
+          const bom = '\uFEFF';
+          const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const fileName = `noe_export_${scope}.csv`;
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+
+          state.csvLogs.unshift({
+            id: 'csv_' + (++state.nextId),
+            scope: scope === '2026' ? 'yearly_archive' : 'manual_range',
+            year: 2026,
+            fileName,
+            rowCount: rows.length,
+            exportedAt: '2026-12-22 16:38',
+            status: 'Synced',
+          });
+          $('#csv-dirty-banner').classList.add('hidden');
+          renderSettings();
+          showToast(`CSV ${fileName} (${rows.length} baris) berhasil diekspor!`, 'success');
+        });
+
+        // MOCK: Quick Share / Share Sheet to PC
+        $('#btn-share-csv-pc').addEventListener('click', () => {
+          showToast('Mock Android Share Sheet: File CSV siap dikirim via Quick Share / Google Drive ke PC.', 'info');
+        });
+
+        // Security Settings Form Submit
+        $('#settings-security-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!e.target.checkValidity()) {
+            e.target.reportValidity();
+            return;
+          }
+          state.threshold = parseInt($('#input-threshold').value, 10) || 500000;
+          state.biometricEnabled = $('#toggle-biometric').checked;
+          state.faceEnabled = $('#toggle-face').checked;
+          state.geminiKey = $('#input-gemini-key').value.trim();
+          renderSettings();
+          showToast('Pengaturan keamanan & Keystore berhasil disimpan!', 'success');
+        });
+
+        // Transaction Form Type Toggle & Submit
+        $$('.tx-type-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setTxFormType(btn.dataset.formType));
+        });
+
+        $('#tx-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!e.target.checkValidity()) {
+            e.target.reportValidity();
+            return;
+          }
+          const editId = $('#tx-edit-id').value;
+          const failedId = $('#tx-failed-id').value;
+          const type = $('#tx-type-input').value;
+          const amount = parseInt($('#tx-amount-input').value, 10);
+          const merchant = $('#tx-merchant-input').value.trim();
+          const accountId = $('#tx-account-select').value;
+          const destAccountId = type === 'transfer' ? $('#tx-dest-select').value : null;
+          const categoryId = type === 'transfer' ? null : $('#tx-category-select').value;
+          const date = $('#tx-date-input').value;
+          const time = $('#tx-time-input').value;
+          const note = $('#tx-note-input').value.trim();
+
+          if (type === 'transfer' && accountId === destAccountId) {
+            showToast('Akun asal dan tujuan transfer tidak boleh sama.', 'warn');
+            return;
+          }
+
+          if (editId) {
+            const tx = state.transactions.find((t) => t.id === editId);
+            if (tx) {
+              Object.assign(tx, {
+                type, status: 'confirmed', amount, merchant, accountId, destAccountId,
+                categoryId, date, time, note, updatedAt: new Date().toISOString()
+              });
+            }
+            showToast('Perubahan transaksi berhasil disimpan!', 'success');
+          } else {
+            state.transactions.unshift({
+              id: 'tx_' + (++state.nextId),
+              type, status: 'confirmed', amount, currency: 'IDR', originalMinor: null,
+              accountId, destAccountId, categoryId, merchant, note, date, time,
+              sourceType: failedId ? 'manual_from_failed_parse' : 'manual',
+              paired: false, updatedAt: new Date().toISOString(),
+            });
+            if (failedId) {
+              state.failedStaging = state.failedStaging.filter((f) => f.id !== failedId);
+            }
+            showToast('Data transaksi berhasil disimpan ke SQLite lokal!', 'success');
+          }
+
+          $('#modal-tx-form').close();
+          refreshActiveScreen();
+        });
+
+        $('#btn-delete-tx').addEventListener('click', () => {
+          const editId = $('#tx-edit-id').value;
+          if (!editId) return;
+          state.transactions = state.transactions.filter((t) => t.id !== editId);
+          $('#modal-tx-form').close();
+          showToast('Transaksi dihapus dari buku besar.', 'info');
+          refreshActiveScreen();
+        });
+
+        // Add Pocket Submit
+        $('#add-pocket-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!e.target.checkValidity()) {
+            e.target.reportValidity();
+            return;
+          }
+          const groupId = $('#pocket-group-select').value;
+          const grp = getGroup(groupId);
+          const rawName = $('#pocket-name-input').value.trim();
+          const aliases = $('#pocket-alias-input').value.trim() || rawName;
+          const prefix = grp.name === 'Bank Jago' && !rawName.toLowerCase().includes('jago') ? 'Jago • ' : '';
+          state.accounts.push({
+            id: 'acc_' + (++state.nextId),
+            groupId,
+            name: prefix + rawName,
+            aliases,
+            isDefault: false,
+          });
+          $('#modal-add-pocket').close();
+          showToast(`Kantong "${prefix + rawName}" berhasil ditambahkan!`, 'success');
+          renderAccounts(false);
+        });
+
+        // Add/Edit Parser Rule Submit
+        $('#rule-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!e.target.checkValidity()) {
+            e.target.reportValidity();
+            return;
+          }
+          const editId = $('#rule-edit-id').value;
+          const payload = {
+            name: $('#rule-name-input').value.trim(),
+            sourceId: $('#rule-source-select').value,
+            direction: $('#rule-direction-select').value,
+            pattern: $('#rule-pattern-input').value.trim(),
+          };
+          if (editId) {
+            const rule = state.parserRules.find((r) => r.id === editId);
+            if (rule) Object.assign(rule, payload);
+            showToast('Aturan parser diperbarui & disinkronkan ke Kotlin snapshot!', 'success');
+          } else {
+            state.parserRules.push({
+              id: 'rule_' + (++state.nextId),
+              ...payload,
+              priority: 8,
+              active: true,
+              custom: true,
+            });
+            showToast('Aturan parser kustom disimpan & disinkronkan!', 'success');
+          }
+          $('#modal-rule-form').close();
+          renderSettings();
+        });
+
+        // Biometric Lock Overlay Unlock
+        const unlockApp = (method) => {
+          $('#overlay-biometric').classList.add('hidden');
+          showToast(`Noe dibuka dengan ${method}.`, 'success');
+          // Auto show pending large amount popup on open if any
+          const pending = state.transactions.find((t) => t.status === 'pending_confirmation');
+          if (pending) {
+            setTimeout(() => openLargeConfirmModal(pending.id), 350);
+          }
+        };
+        $('#btn-unlock-biometric').addEventListener('click', () => unlockApp(state.faceEnabled ? 'Biometrik / Face ID' : 'Sidik Jari'));
+        $('#btn-unlock-pin').addEventListener('click', () => unlockApp('PIN Perangkat'));
+
+        // ============================================================
+        // MOCK NATIVE ANDROID SIMULATOR TOOLBAR EVENTS
+        // ============================================================
+        $('#sim-normal-btn').addEventListener('click', () => {
+          if (!state.listenerHealthy) {
+            showToast('Simulasi diblokir: Listener sedang dalam status Terputus!', 'error');
+            return;
+          }
+          const samplesTx = [
+            { merchant: 'Indomaret Point Tebet', amount: 34500, acc: 'acc_jago_food', cat: 'cat_food' },
+            { merchant: 'GrabBike • Kantor', amount: 22000, acc: 'acc_ovo', cat: 'cat_transport' },
+            { merchant: 'Fore Coffee QRIS', amount: 48000, acc: 'acc_gopay', cat: 'cat_food' },
+          ];
+          const pick = samplesTx[Math.floor(Math.random() * samplesTx.length)];
+          state.transactions.unshift({
+            id: 'tx_' + (++state.nextId),
+            type: 'expense', status: 'confirmed', amount: pick.amount, currency: 'IDR', originalMinor: null,
+            accountId: pick.acc, destAccountId: null, categoryId: pick.cat,
+            merchant: pick.merchant, note: 'Simulasi Kotlin NotificationListenerService',
+            date: '2026-12-22', time: '16:39', sourceType: 'notification', paired: false,
+            updatedAt: new Date().toISOString(),
+          });
+          showToast(`Tercatat otomatis: ${pick.merchant} (-${formatIDR(pick.amount)})`, 'success');
+          refreshActiveScreen();
+        });
+
+        $('#sim-large-btn').addEventListener('click', () => {
+          if (!state.listenerHealthy) {
+            showToast('Simulasi diblokir: Listener sedang Terputus!', 'error');
+            return;
+          }
+          const newId = 'tx_' + (++state.nextId);
+          const amt = Math.max(state.threshold + 350000, 850000);
+          state.transactions.unshift({
+            id: newId,
+            type: 'expense', status: 'pending_confirmation', amount: amt, currency: 'IDR', originalMinor: null,
+            accountId: 'acc_jago_main', destAccountId: null, categoryId: 'cat_shopping',
+            merchant: 'Erafone • Aksesori Gadget', note: `Melebihi ambang ${formatIDR(state.threshold)}`,
+            date: '2026-12-22', time: '16:40', sourceType: 'notification', paired: false,
+            updatedAt: new Date().toISOString(),
+          });
+          refreshActiveScreen();
+          openLargeConfirmModal(newId);
+        });
+
+        $('#sim-failed-btn').addEventListener('click', () => {
+          const failItem = {
+            id: 'fail_' + (++state.nextId),
+            pkg: 'com.bca.mybca.omni.android', appLabel: 'myBCA',
+            postedAt: '22 Des 2026 • 16:41',
+            titleMasked: 'Notifikasi Transaksi Debit',
+            bodyMasked: 'Debit rekening ***4821 berhasil sejumlah Rp118.000 [format deskripsi tidak dikenal]',
+            reason: 'Format merchant baru tidak cocok regex saat ini',
+            suggestedAmount: 118000, suggestedAccountId: 'acc_bca',
+          };
+          state.failedStaging.unshift(failItem);
+          refreshActiveScreen();
+          showToast('Notif Gagal Catat masuk — membuka pop-up input manual...', 'warn');
+          setTimeout(() => openTransactionForm({ failedItem }), 300);
+        });
+
+        $('#sim-listener-btn').addEventListener('click', () => {
+          state.listenerHealthy = !state.listenerHealthy;
+          showToast(state.listenerHealthy ? 'Listener kembali aktif & sehat.' : 'Simulasi: OEM mematikan NotificationListenerService!', state.listenerHealthy ? 'success' : 'error');
+          refreshActiveScreen();
+        });
+
+        $('#sim-lock-btn').addEventListener('click', () => {
+          $('#overlay-biometric').classList.remove('hidden');
+          lucide.createIcons();
+        });
+      };
+
+      // ============================================================
+      // 11. BOOTSTRAP
+      // ============================================================
+      setupDialogLightDismiss();
+      setupFormAriaSync();
+      setupAutoHideNav();
+      bindEvents();
+      renderHome();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

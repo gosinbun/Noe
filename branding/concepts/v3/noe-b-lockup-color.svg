@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 597 256" width="597" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Paired N lockup (Silver &amp; Blue)</title>
+  <g transform="translate(14, 24) scale(0.8)">
+  <g id="symbol">
+    <path fill="#5B6778" d="M 34 203 V 53 A 9 9 0 0 1 43 44 H 76 L 137 105 L 105 137 L 78 110 V 203 A 9 9 0 0 1 69 212 H 43 A 9 9 0 0 1 34 203 Z"/>
+    <path fill="#5487AF" d="M 222 53 V 203 A 9 9 0 0 1 213 212 H 180 L 119 151 L 151 119 L 178 146 V 53 A 9 9 0 0 1 187 44 H 213 A 9 9 0 0 1 222 53 Z"/>
+  </g>
+  </g>
+  <g id="wordmark">
+    <path fill="#121417" d="M 232 63 H 254 L 303.65 149 V 63 H 325.65 V 191 H 303.65 L 254 105 V 191 H 232 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 393.65 82.5 A 52 55.5 0 1 1 393.65 193.5 A 52 55.5 0 1 1 393.65 82.5 Z M 393.65 102.5 A 29 35.5 0 1 0 393.65 173.5 A 29 35.5 0 1 0 393.65 102.5 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 560.24 145 A 51 55.5 0 1 0 553.41 166.5 H 527.37 A 29 36 0 0 1 481.21 145 H 560.24 Z M 481.68 128.5 A 29 36 0 0 1 537.62 128.5 H 481.68 Z"/>
+  </g>
+</svg>

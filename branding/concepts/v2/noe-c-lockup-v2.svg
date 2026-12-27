@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 601 256" width="601" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Loop lockup</title>
+  <g transform="translate(12, 18) scale(0.86)">
+  <g id="symbol">
+    <path fill="#121417" d="M 26 180 V 118 A 60 60 0 0 1 146 118 V 138 A 24 24 0 1 0 176.21 114.82 A 18 18 0 0 1 185.53 80.04 A 60 60 0 1 1 110 138 V 118 A 24 24 0 0 0 62 118 V 180 A 18 18 0 0 1 26 180 Z"/>
+  </g>
+  </g>
+  <g id="wordmark">
+    <path fill="#121417" d="M 236 75 H 257 V 91 C 266 77 277 73 289 73 C 314 73 330 91 330 119 V 181 H 307 V 120 A 24 24 0 0 0 259 120 V 181 H 236 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 398 72.5 A 52 55.5 0 1 1 398 183.5 A 52 55.5 0 1 1 398 72.5 Z M 398 92.5 A 29 35.5 0 1 0 398 163.5 A 29 35.5 0 1 0 398 92.5 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 564.59 135 A 51 55.5 0 1 0 557.76 156.5 H 531.72 A 29 36 0 0 1 485.55 135 H 564.59 Z M 486.03 118.5 A 29 36 0 0 1 541.97 118.5 H 486.03 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+  "GEMINI_MODEL_ID": "gemini-2.5-flash",
+  "HTTP_TIMEOUT_SECONDS": 15,
+  "APP_FLAVOR": "dev"
+}

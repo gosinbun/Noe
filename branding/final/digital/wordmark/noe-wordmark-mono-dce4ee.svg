@@ -1,0 +1,8 @@
+<svg fill="#dce4ee" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 401 256" width="401" height="256" role="img" aria-labelledby="title"><title>Noe wordmark</title>
+  <title id="title">Noe wordmark</title>
+  <g id="wordmark">
+    <path fill="#dce4ee" d="M 36 75 H 57 V 91 C 66 77 77 73 89 73 C 114 73 130 91 130 119 V 181 H 107 V 120 A 24 24 0 0 0 59 120 V 181 H 36 Z"/>
+    <path fill="#dce4ee" fill-rule="evenodd" d="M 198 72.5 A 52 55.5 0 1 1 198 183.5 A 52 55.5 0 1 1 198 72.5 Z M 198 92.5 A 29 35.5 0 1 0 198 163.5 A 29 35.5 0 1 0 198 92.5 Z"/>
+    <path fill="#dce4ee" fill-rule="evenodd" d="M 364.59 135 A 51 55.5 0 1 0 357.76 156.5 H 331.72 A 29 36 0 0 1 285.55 135 H 364.59 Z M 286.03 118.5 A 29 36 0 0 1 341.97 118.5 H 286.03 Z"/>
+  </g>
+</svg>

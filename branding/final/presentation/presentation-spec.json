@@ -1,0 +1,61 @@
+{
+  "brand": "Noe",
+  "tagline": "Private offline-first expense clarity",
+  "brief": "Noe adalah aplikasi pencatat keuangan pribadi offline-first khusus Android yang menangkap notifikasi bank & e-wallet Indonesia secara pasif di background (Kotlin RAM filter), memisahkan Pengeluaran, Transfer 2-sisi, dan Pemasukan lintas 11 institusi & multi-Kantong dengan antarmuka Hybrid Dual-Surface (Dark Obsidian #121417 + Bright White Sheet #FFFFFF).",
+  "adjectives": [
+    "minimalist",
+    "modern",
+    "silent",
+    "private",
+    "monochrome"
+  ],
+  "criteria": "Harus langsung terbaca pada ikon launcher Android dan status bar 16–24 px, bekerja murni dalam satu warna (monokrom), bebas klise dompet/koin/gembok, serta menyatu mulus di atas permukaan Dark Obsidian (#121417) maupun Bright White (#FFFFFF).",
+  "industry": "finance",
+  "mockups": [
+    "app-icon",
+    "payment-card",
+    "website",
+    "social",
+    "favicon-tab",
+    "business-card"
+  ],
+  "nav": [
+    "Overview",
+    "Privacy",
+    "Download APK"
+  ],
+  "brand_color": "#121417",
+  "tile_color": "#121417",
+  "greyscale": false,
+  "final": true,
+  "round": 2,
+  "designer": "Noe Brand System",
+  "concepts": [
+    {
+      "name": "Noe Loop (Monochrome)",
+      "symbol": "../source/noe-symbol-obsidian.svg",
+      "lockup": "../source/noe-logo-horizontal-obsidian.svg",
+      "stacked": "../source/noe-logo-stacked-obsidian.svg",
+      "avatar": "../source/noe-app-icon-obsidian.svg",
+      "symbol_on_tile": "../source/noe-symbol-reversed.svg",
+      "stacked_on_tile": "../source/noe-logo-stacked-reversed.svg",
+      "lockup_on_tile": "../source/noe-logo-horizontal-reversed.svg",
+      "symbol_on_dark": "../source/noe-symbol-reversed.svg",
+      "lockup_on_dark": "../source/noe-logo-horizontal-reversed.svg",
+      "stacked_on_dark": "../source/noe-logo-stacked-reversed.svg",
+      "idea": "Satu pita geometris monokrom (hanya 11 titik anchor) yang mengalir mulus dari huruf 'n' menjadi lengkung 'o' — simbol pencatatan keuangan pasif yang tenang dan tanpa hambatan.",
+      "rationale": [
+        "100% monokrom (Obsidian #121417, Pure White #FFFFFF, Brushed Silver #DCE4EE) — selaras langsung dengan desain Hybrid Dual-Surface & aturan nominal monokrom Noe.",
+        "Hanya 11 titik anchor pada master simbol (skor audit 100/100); versi reversed ditipiskan 3,9% melawan efek irradiasi, dan tersedia small-size cut khusus 16–24 px.",
+        "Wordmark 'noe' dibangun sepenuhnya sebagai custom vector paths (tanpa font eksternal) dengan optical overshoot dan penipisan batang horizontal.",
+        "Tahan uji skala 16 px, one-colour, reversed white-on-black, squint blur, mirror, dan rotasi 180 derajat tanpa makna tak disengaja."
+      ]
+    }
+  ],
+  "recommendation": "Noe Loop (Monochrome) — identitas minimalis abadi yang terasa setara perangkat keras presisi pada layar Dark Obsidian maupun lembaran putih bersih.",
+  "next_steps": [
+    "Gunakan folder branding/final/digital/ untuk aset web, dokumentasi, dan UI",
+    "Gunakan folder branding/final/android/ untuk mengganti ic_launcher & ikon notifikasi APK Android",
+    "Ikuti panduan branding/final/BRAND_GUIDELINES.md untuk batas clear space, ukuran minimum, dan aturan warna monokrom"
+  ]
+}

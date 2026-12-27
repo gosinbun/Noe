@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 401 256" width="401" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe wordmark (reversed white)</title>
+  <g id="wordmark">
+    <path fill="#FFFFFF" d="M 36 75 H 56.2 V 91 C 65.2 77 76.2 73 89 73 C 114 73 130 91 130 119 V 181 H 107.8 V 120.12 A 24.8 24.8 0 0 0 58.2 120.12 V 181 H 36 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 198 72.5 A 52 55.5 0 1 1 198 183.5 A 52 55.5 0 1 1 198 72.5 Z M 198 91.82 A 29.8 36.18 0 1 0 198 164.18 A 29.8 36.18 0 1 0 198 91.82 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 364.62 134.72 A 51 55.5 0 1 0 357.76 156.5 H 332.76 A 29.8 36.68 0 0 1 284.7 134.72 H 364.62 Z M 285.16 118.78 A 29.8 36.68 0 0 1 342.84 118.78 H 285.16 Z"/>
+  </g>
+</svg>

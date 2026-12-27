@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 256" width="610" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Monolith lockup</title>
+  <g transform="translate(16, 36) scale(0.72)">
+  <g id="symbol">
+    <path fill="#121417" fill-rule="evenodd" d="M 70 32 H 186 A 38 38 0 0 1 224 70 V 186 A 38 38 0 0 1 186 224 H 70 A 38 38 0 0 1 32 186 V 70 A 38 38 0 0 1 70 32 Z M 66 66 H 86 L 162 142 V 66 H 190 V 190 H 170 L 94 114 V 190 H 66 Z"/>
+  </g>
+  </g>
+  <g id="wordmark">
+    <path fill="#121417" d="M 232 50 H 255 L 306.96 140 V 50 H 329.96 V 184 H 306.96 L 255 94 V 184 H 232 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 400.96 73.5 A 53 56.5 0 1 1 400.96 186.5 A 53 56.5 0 1 1 400.96 73.5 Z M 400.96 94.5 A 29 35.5 0 1 0 400.96 165.5 A 29 35.5 0 1 0 400.96 94.5 Z"/>
+    <path fill="#121417" fill-rule="evenodd" d="M 568.99 141 A 51 56.5 0 1 0 564.24 156 H 538.61 A 28 36.5 0 0 1 492.26 141 H 568.99 Z M 491.48 123 A 28 36.5 0 0 1 546.44 123 H 491.48 Z"/>
+  </g>
+</svg>

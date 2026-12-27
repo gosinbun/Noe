@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Noe Loop symbol</title>
+  <g id="symbol">
+    <path fill="#121417" d="M 26 180 V 118 A 60 60 0 0 1 146 118 V 138 A 24 24 0 1 0 176.21 114.82 A 18 18 0 0 1 185.53 80.04 A 60 60 0 1 1 110 138 V 118 A 24 24 0 0 0 62 118 V 180 A 18 18 0 0 1 26 180 Z"/>
+  </g>
+</svg>
