@@ -5,6 +5,7 @@ import 'package:noe/core/theme/noe_typography.dart';
 import 'package:noe/core/utils/currency_formatter.dart';
 import 'package:noe/domain/entities/account_models.dart';
 import 'package:noe/domain/entities/noe_enums.dart';
+import 'package:noe/presentation/shared/noe_institution_logo.dart';
 
 /// Permukaan visual Kartu Institusi Neon WCAG AAA (`#0B1218` ink, ≤ 250 baris).
 final class InstitutionCardSurface extends StatelessWidget {
@@ -102,60 +103,66 @@ final class InstitutionCardSurface extends StatelessWidget {
 
   Widget _headerRow(BuildContext context, String typeLabel, bool isCash, Color ink) {
     final dark = context.noeTokens.dark;
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Wrap(
-                spacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
+          children: <Widget>[
+            NoeInstitutionLogoPill(
+              group: group,
+              width: 78,
+              height: 30,
+              borderRadius: NoeRadii.pill,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: dark.onBrightActionBg,
+                borderRadius: BorderRadius.circular(NoeRadii.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(typeLabel, style: NoeTypography.caption(color: ink, weight: FontWeight.w700)),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    width: 6,
+                    height: 6,
                     decoration: BoxDecoration(
-                      color: dark.onBrightActionBg,
-                      borderRadius: BorderRadius.circular(NoeRadii.pill),
+                      color: isCash || listenerActive ? ink : dark.onBrightMutedDot,
+                      shape: BoxShape.circle,
                     ),
-                    child: Text(
-                      '$pocketCount ${pocketCount > 1 ? 'Pockets' : 'Account'}',
-                      style: NoeTypography.caption(color: ink, size: 10, weight: FontWeight.w700),
-                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    isCash ? 'Manual Input' : (listenerActive ? 'Listener Active' : 'Inactive'),
+                    style: NoeTypography.caption(color: ink, size: 11, weight: FontWeight.w700),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(group.name, style: NoeTypography.cardAmount(color: ink, size: 20)),
-            ],
-          ),
+            ),
+          ],
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: dark.onBrightActionBg,
-            borderRadius: BorderRadius.circular(NoeRadii.pill),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: isCash || listenerActive ? ink : dark.onBrightMutedDot,
-                  shape: BoxShape.circle,
-                ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(group.name, style: NoeTypography.cardAmount(color: ink, size: 20)),
+            Text(typeLabel, style: NoeTypography.caption(color: ink, weight: FontWeight.w700)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: dark.onBrightActionBg,
+                borderRadius: BorderRadius.circular(NoeRadii.pill),
               ),
-              const SizedBox(width: 5),
-              Text(
-                isCash ? 'Manual Input' : (listenerActive ? 'Listener Active' : 'Inactive'),
-                style: NoeTypography.caption(color: ink, size: 11, weight: FontWeight.w700),
+              child: Text(
+                '$pocketCount ${pocketCount > 1 ? 'Pockets' : 'Account'}',
+                style: NoeTypography.caption(color: ink, size: 10, weight: FontWeight.w700),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );

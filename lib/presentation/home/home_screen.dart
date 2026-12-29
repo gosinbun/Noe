@@ -18,8 +18,28 @@ import 'package:noe/presentation/shared/noe_state_views.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
 
 /// Screen 1 (Center Tab): Hybrid Dual-Surface Home with circular `!` review bubble.
-final class HomeScreen extends ConsumerWidget {
+final class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    NoeShellScrollHooks.attachHome(_scrollController);
+  }
+
+  @override
+  void dispose() {
+    NoeShellScrollHooks.detachHome(_scrollController);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _openTxForm(
     BuildContext context,
@@ -51,9 +71,10 @@ final class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
     final navVisible = ref.watch(navVisibleProvider);
+    final homeRevealTick = ref.watch(homeRevealTickProvider);
     final ctrl = ref.read(appStateProvider.notifier);
 
     return NoeResponsiveFrame(
@@ -89,17 +110,22 @@ final class HomeScreen extends ConsumerWidget {
             UiData<NoeAppSnapshot>(value: final snap) => Stack(
               children: <Widget>[
                 CustomScrollView(
+                  controller: _scrollController,
                   keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                   slivers: <Widget>[
                     SliverToBoxAdapter(
                       child: NoeHeroHeader(
                         snapshot: snap,
                         gutter: gutter,
+                        revealTick: homeRevealTick,
                         onOpenInbox: () => context.push('/inbox'),
                         onPrevMonth: () => ctrl.shiftMonth(-1),
                         onNextMonth: () => ctrl.shiftMonth(1),
                         onQuickManual: () => _openTxForm(context, snap),
-                        onQuickAi: () => context.go('/analytics?focus=ai'),
+                        onQuickAi: () {
+                          ref.read(analyticsRevealTickProvider.notifier).trigger();
+                          context.go('/analytics?focus=ai');
+                        },
                         onOpenAccountsMorph: () {
                           if (MediaQuery.disableAnimationsOf(context)) {
                             context.go('/accounts');
@@ -122,6 +148,7 @@ final class HomeScreen extends ConsumerWidget {
                         snapshot: snap,
                         gutter: gutter,
                         minHeight: minSheetHeight,
+                        revealTick: homeRevealTick,
                         onSelectFilter: ctrl.setTxFilter,
                         onSearchChanged: ctrl.setSearchQuery,
                         onClearAccountFilter: () => ctrl.setAccountFilter(null),

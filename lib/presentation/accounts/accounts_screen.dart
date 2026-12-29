@@ -17,8 +17,28 @@ import 'package:noe/presentation/shared/noe_state_views.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
 
 /// Screen 2 (Tab Kanan): Daftar 11 Institusi & Multi-Kantong dengan Morph Animation (`DESIGN.md` §4.3).
-final class AccountsScreen extends ConsumerWidget {
+final class AccountsScreen extends ConsumerStatefulWidget {
   const AccountsScreen({super.key});
+
+  @override
+  ConsumerState<AccountsScreen> createState() => _AccountsScreenState();
+}
+
+class _AccountsScreenState extends ConsumerState<AccountsScreen> {
+  late final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    NoeShellScrollHooks.attachAccounts(_scrollController);
+  }
+
+  @override
+  void dispose() {
+    NoeShellScrollHooks.detachAccounts(_scrollController);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _openPocketModal(
     BuildContext context,
@@ -39,7 +59,6 @@ final class AccountsScreen extends ConsumerWidget {
 
   Future<void> _openDetail(
     BuildContext context,
-    WidgetRef ref,
     NoeAppSnapshot snap,
     AccountGroupModel group,
   ) async {
@@ -68,7 +87,7 @@ final class AccountsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
     final morphTick = ref.watch(accountsMorphTickProvider);
     final tokens = context.noeTokens;
@@ -110,15 +129,8 @@ final class AccountsScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            UiData<NoeAppSnapshot>(value: final snap) => _buildContent(
-              context,
-              ref,
-              snap,
-              morphTick,
-              gutter,
-              bottomSpacer,
-              tokens,
-            ),
+            UiData<NoeAppSnapshot>(value: final snap) =>
+              _buildContent(context, snap, morphTick, gutter, bottomSpacer, tokens),
           };
         },
       ),
@@ -127,7 +139,6 @@ final class AccountsScreen extends ConsumerWidget {
 
   Widget _buildContent(
     BuildContext context,
-    WidgetRef ref,
     NoeAppSnapshot snap,
     int morphTick,
     double gutter,
@@ -144,6 +155,7 @@ final class AccountsScreen extends ConsumerWidget {
         .toList();
 
     return ListView(
+      controller: _scrollController,
       padding: EdgeInsets.fromLTRB(gutter, 16, gutter, bottomSpacer),
       children: <Widget>[
         Row(
@@ -207,7 +219,7 @@ final class AccountsScreen extends ConsumerWidget {
                 totalExpenseIdr: grpTotal,
                 confirmedTxCount: grpTxs.length,
                 listenerActive: listenerActive,
-                onOpenDetail: () => _openDetail(context, ref, snap, grp),
+                onOpenDetail: () => _openDetail(context, snap, grp),
                 onFilterTransactions: () {
                   ref.read(appStateProvider.notifier).setAccountFilter(grp.id);
                   context.go('/home');

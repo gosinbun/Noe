@@ -13,12 +13,18 @@ import 'package:noe/presentation/settings/widgets/settings_sources_tab.dart';
 import 'package:noe/presentation/shared/noe_responsive_frame.dart';
 import 'package:noe/presentation/shared/noe_state_views.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
+import 'package:noe/presentation/shell/widgets/settings_reveal_overlay.dart';
 
 /// Screen 5: Settings (4 sub-tabs: Sources, Parser Rules, CSV Archive, Security & AI).
 final class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.initialSection = 'sources'});
+  const SettingsScreen({
+    super.key,
+    this.initialSection = 'sources',
+    this.staggerEntrance = false,
+  });
 
   final String initialSection;
+  final bool staggerEntrance;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -64,41 +70,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 NoeSpacing.bottomNavSafeSpacer + pad.bottom,
               ),
               children: <Widget>[
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Settings',
-                      style: NoeTypography.sectionTitle(color: dark.textPrimary),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Listener, Parser Rules, CSV Archive & Security',
-                      style: NoeTypography.caption(color: dark.textSecondary),
-                    ),
-                  ],
+                SettingsStaggerItem(
+                  index: 0,
+                  enabled: widget.staggerEntrance,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Settings',
+                        style: NoeTypography.sectionTitle(color: dark.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Listener, Parser Rules, CSV Archive & Security',
+                        style: NoeTypography.caption(color: dark.textSecondary),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: tabs.map((tab) {
-                      final active = _activeTab == tab.$1;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: NoePillButton(
-                          label: tab.$2,
-                          backgroundColor: active
-                              ? tokens.lightSheet.bgSurface
-                              : dark.bgElevated,
-                          foregroundColor: active
-                              ? tokens.lightSheet.textPrimary
-                              : dark.textSecondary,
-                          borderColor: active ? null : dark.borderSubtle,
-                          onPressed: () => setState(() => _activeTab = tab.$1),
-                        ),
-                      );
-                    }).toList(),
+                SettingsStaggerItem(
+                  index: 1,
+                  enabled: widget.staggerEntrance,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: tabs.map((tab) {
+                        final active = _activeTab == tab.$1;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: NoePillButton(
+                            label: tab.$2,
+                            backgroundColor: active
+                                ? tokens.lightSheet.bgSurface
+                                : dark.bgElevated,
+                            foregroundColor: active
+                                ? tokens.lightSheet.textPrimary
+                                : dark.textSecondary,
+                            borderColor: active ? null : dark.borderSubtle,
+                            onPressed: () => setState(() => _activeTab = tab.$1),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -118,10 +132,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   UiEmpty<NoeAppSnapshot>() => const SizedBox.shrink(),
                   UiData<NoeAppSnapshot>(value: final snap) => switch (_activeTab) {
-                    'rules' => SettingsRulesTab(snapshot: snap),
-                    'csv' => SettingsCsvTab(snapshot: snap),
-                    'security' => SettingsSecurityTab(snapshot: snap),
-                    _ => SettingsSourcesTab(snapshot: snap),
+                    'rules' => SettingsStaggerItem(
+                      index: 2,
+                      enabled: widget.staggerEntrance,
+                      child: SettingsRulesTab(snapshot: snap),
+                    ),
+                    'csv' => SettingsStaggerItem(
+                      index: 2,
+                      enabled: widget.staggerEntrance,
+                      child: SettingsCsvTab(snapshot: snap),
+                    ),
+                    'security' => SettingsStaggerItem(
+                      index: 2,
+                      enabled: widget.staggerEntrance,
+                      child: SettingsSecurityTab(snapshot: snap),
+                    ),
+                    _ => SettingsSourcesTab(
+                      snapshot: snap,
+                      staggerEntrance: widget.staggerEntrance,
+                    ),
                   },
                 },
                 const NoeKeyboardSpacer(),

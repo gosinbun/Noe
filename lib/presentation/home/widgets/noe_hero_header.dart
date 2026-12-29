@@ -5,6 +5,7 @@ import 'package:noe/core/utils/currency_formatter.dart';
 import 'package:noe/presentation/home/widgets/edge_peeking_card_stack.dart';
 import 'package:noe/presentation/home/widgets/noe_hero_banners.dart';
 import 'package:noe/presentation/providers/noe_app_snapshot.dart';
+import 'package:noe/presentation/shared/noe_cascade_reveal.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
 
 /// Dark Obsidian Home Header: Top-Left Official Noe Logo + Center Month Switcher + Bell + Hero.
@@ -22,6 +23,7 @@ final class NoeHeroHeader extends StatelessWidget {
     required this.onFixListener,
     required this.onTapIncomeCard,
     required this.onTapTransfersCard,
+    this.revealTick = 0,
   });
 
   final NoeAppSnapshot snapshot;
@@ -35,6 +37,7 @@ final class NoeHeroHeader extends StatelessWidget {
   final VoidCallback onFixListener;
   final VoidCallback onTapIncomeCard;
   final VoidCallback onTapTransfersCard;
+  final int revealTick;
 
   @override
   Widget build(BuildContext context) {
@@ -56,18 +59,34 @@ final class NoeHeroHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _buildTopBar(context),
+            NoeCascadeReveal(
+              index: 0,
+              revealTick: revealTick,
+              child: _buildTopBar(context),
+            ),
             if (!snapshot.listenerHealth.isHealthy)
               NoeListenerAlertBanner(onFixListener: onFixListener),
             const SizedBox(height: 14),
-            _buildHeroRow(context),
+            NoeCascadeReveal(
+              index: 1,
+              revealTick: revealTick,
+              child: _buildHeroRow(context),
+            ),
             const SizedBox(height: 16),
-            _buildQuickActionsRow(context),
+            NoeCascadeReveal(
+              index: 2,
+              revealTick: revealTick,
+              child: _buildQuickActionsRow(context),
+            ),
             const SizedBox(height: 14),
-            NoeCashflowDualCards(
-              snapshot: snapshot,
-              onTapIncome: onTapIncomeCard,
-              onTapTransfers: onTapTransfersCard,
+            NoeCascadeReveal(
+              index: 3,
+              revealTick: revealTick,
+              child: NoeCashflowDualCards(
+                snapshot: snapshot,
+                onTapIncome: onTapIncomeCard,
+                onTapTransfers: onTapTransfersCard,
+              ),
             ),
           ],
         ),

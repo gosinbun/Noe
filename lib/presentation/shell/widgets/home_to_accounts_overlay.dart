@@ -1,31 +1,28 @@
-import 'dart:ui';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noe/core/state/ui_state.dart';
-import 'package:noe/core/theme/noe_dimensions.dart';
 import 'package:noe/core/theme/noe_theme_tokens.dart';
-import 'package:noe/presentation/home/widgets/edge_peeking_card_stack.dart';
 import 'package:noe/presentation/providers/app_state_controller.dart';
 import 'package:noe/presentation/providers/noe_app_snapshot.dart';
-import 'package:noe/presentation/shared/noe_responsive_frame.dart';
 import 'package:noe/presentation/shell/widgets/morphing_institution_card.dart';
 
-/// True shared-element continuity overlay bridging Home's right-edge peeking stack
-/// seamlessly into Accounts & Pockets:
-/// Frame 1 (0%): Exact Home peeking slices lifted directly off Home Screen.
-/// Frame 2 (42%): Full-width cards stacked vertically while Home fades to obsidian behind them.
-/// Frame 3 (100%): Stacked cards unfold smoothly downward into AccountsScreen's live slots.
+/// Bidirectional shared-element continuity overlay between Home <-> Accounts & Pockets.
+/// Always resets target screen scroll to top behind the dark veil at `t = 0.38`
+/// so cards always unfold and land smoothly even when either tab was scrolled down.
 final class HomeToAccountsOverlay extends ConsumerStatefulWidget {
   const HomeToAccountsOverlay({
     super.key,
+    required this.reverse,
     required this.sourceRect,
-    required this.onSwitchToAccountsBranch,
+    required this.initialAccountRects,
+    required this.onSwitchTargetBranch,
     required this.onCompleted,
   });
 
+  final bool reverse;
   final Rect? sourceRect;
-  final VoidCallback onSwitchToAccountsBranch;
+  final List<Rect?>? initialAccountRects;
+  final VoidCallback onSwitchTargetBranch;
   final VoidCallback onCompleted;
 
   @override
@@ -38,47 +35,77 @@ class _HomeToAccountsOverlayState extends ConsumerState<HomeToAccountsOverlay>
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 780),
+    value: widget.reverse ? 1.0 : 0.0,
   );
   bool _switchedBranch = false;
-  List<Rect?> _measuredTargetRects = <Rect?>[null, null, null];
+  late Rect? _homePeekRect = widget.sourceRect;
+  late List<Rect?> _accountRects = widget.initialAccountRects != null
+      ? List<Rect?>.from(widget.initialAccountRects ?? const <Rect?>[])
+      : <Rect?>[null, null, null];
+
+  bool get _startFromScrolled => widget.reverse
+      ? widget.initialAccountRects == null
+      : widget.sourceRect == null;
 
   @override
   void initState() {
     super.initState();
     _ctrl.addListener(_onTick);
     _ctrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted) {
-        widget.onCompleted();
-      }
+      final done = widget.reverse
+          ? status == AnimationStatus.dismissed
+          : status == AnimationStatus.completed;
+      if (done && mounted) widget.onCompleted();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (MediaQuery.disableAnimationsOf(context)) {
-        widget.onSwitchToAccountsBranch();
+        widget.onSwitchTargetBranch();
         widget.onCompleted();
         return;
       }
-      _ctrl.forward();
+      widget.reverse ? _ctrl.reverse() : _ctrl.forward();
     });
   }
 
   void _onTick() {
-    if (!_switchedBranch && _ctrl.value >= 0.38) {
-      _switchedBranch = true;
-      widget.onSwitchToAccountsBranch();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+    if (_switchedBranch) return;
+    final crossed = widget.reverse ? _ctrl.value <= 0.38 : _ctrl.value >= 0.38;
+    if (!crossed) return;
+
+    _switchedBranch = true;
+    if (widget.reverse) {
+      NoeShellScrollHooks.resetHomeToTop();
+    } else {
+      NoeShellScrollHooks.resetAccountsToTop();
+    }
+    widget.onSwitchTargetBranch();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final mq = MediaQuery.of(context);
+      final screenH = mq.size.height;
+      final safeTop = mq.padding.top;
+      if (widget.reverse) {
+        NoeShellScrollHooks.resetHomeToTop();
+        final homeRect = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.homePeekKey);
+        if (homeRect != null &&
+            homeRect.top >= safeTop - 4 &&
+            homeRect.bottom <= screenH - 40) {
+          setState(() => _homePeekRect = homeRect);
+        }
+      } else {
+        NoeShellScrollHooks.resetAccountsToTop();
         final captured = List<Rect?>.generate(
           3,
-          (i) => NoeCardAnchorKeys.captureRect(
-            NoeCardAnchorKeys.accountSlotKeys[i],
-          ),
+          (i) => NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.accountSlotKeys[i]),
         );
-        if (captured.any((r) => r != null)) {
-          setState(() => _measuredTargetRects = captured);
+        final first = captured[0];
+        if (first != null && first.top >= safeTop - 12 && first.top < screenH) {
+          setState(() => _accountRects = captured);
         }
-      });
-    }
+      }
+    });
   }
 
   @override
@@ -98,27 +125,12 @@ class _HomeToAccountsOverlayState extends ConsumerState<HomeToAccountsOverlay>
 
     final tokens = context.noeTokens;
     final mq = MediaQuery.of(context);
-    final screen = mq.size;
-    final safeTop = mq.padding.top;
-    final frameW = screen.width < NoeSpacing.maxContentWidth
-        ? screen.width
-        : NoeSpacing.maxContentWidth;
-    final frameLeft = (screen.width - frameW) / 2;
-    final gutter = NoeResponsiveFrame.gutterForWidth(frameW);
-    final fallbackCardLeft = frameLeft + gutter;
-    final fallbackCardW = frameW - (gutter * 2);
-    const fallbackCardH = 248.0;
-    const fallbackGap = 16.0;
-    final fallbackTop0 = safeTop + 16 + 48 + 18;
-    final defaultDeckW = EdgePeekingCardStack.cardWidth +
-        ((topGroups.length - 1) * EdgePeekingCardStack.cardStepX);
-    final startBase = widget.sourceRect ??
-        Rect.fromLTWH(
-          fallbackCardLeft + fallbackCardW - defaultDeckW,
-          safeTop + 116,
-          defaultDeckW,
-          EdgePeekingCardStack.deckHeight,
-        );
+    final bounds = CardFlightCurves.computeBounds(
+      screen: mq.size,
+      safeTop: mq.padding.top,
+      cardCount: topGroups.length,
+      homePeekRect: _homePeekRect,
+    );
 
     return Positioned.fill(
       child: IgnorePointer(
@@ -126,21 +138,24 @@ class _HomeToAccountsOverlayState extends ConsumerState<HomeToAccountsOverlay>
           animation: _ctrl,
           builder: (context, _) {
             final t = _ctrl.value;
-            final veilOpacity = t <= 0.38
-                ? const Interval(0.0, 0.38, curve: Curves.easeInOut).transform(t)
-                : 1.0 -
-                    const Interval(0.40, 0.62, curve: Curves.easeOut).transform(t);
-            final p1 = const Interval(
-              0.0,
-              0.44,
-              curve: Curves.easeOutCubic,
-            ).transform(t);
-            final contentOpacity = const Interval(
-              0.20,
-              0.52,
-              curve: Curves.easeOut,
-            ).transform(t);
-
+            final veilOpacity = CardFlightCurves.veilOpacity(
+              t: t,
+              reverse: widget.reverse,
+              startFromScrolled: _startFromScrolled,
+            );
+            final deckOpacity = CardFlightCurves.deckOpacity(
+              t: t,
+              reverse: widget.reverse,
+              startFromScrolled: _startFromScrolled,
+            );
+            final entryShiftX = CardFlightCurves.scrolledEntryOffsetX(
+              t: t,
+              reverse: widget.reverse,
+              startFromScrolled: _startFromScrolled,
+            );
+            final p1 = const Interval(0.0, 0.44, curve: Curves.easeOutCubic).transform(t);
+            final contentOpacity =
+                const Interval(0.20, 0.52, curve: Curves.easeOut).transform(t);
             final count = topGroups.length;
             final paintOrder = List<int>.generate(count, (k) => count - 1 - k);
 
@@ -154,59 +169,30 @@ class _HomeToAccountsOverlayState extends ConsumerState<HomeToAccountsOverlay>
                     ),
                   ),
                 ...paintOrder.map((i) {
-                  final targetRect = _measuredTargetRects[i] ??
-                      Rect.fromLTWH(
-                        fallbackCardLeft,
-                        fallbackTop0 + (i * (fallbackCardH + fallbackGap)),
-                        fallbackCardW,
-                        fallbackCardH,
-                      );
-                  final slot0Top = _measuredTargetRects[0]?.top ?? fallbackTop0;
-
-                  // Frame 1: Exact full-rounded mini-cards sitting inside Home Hero.
-                  final insetY = i * EdgePeekingCardStack.cardStepY;
-                  final frame1Rect = Rect.fromLTWH(
-                    startBase.left + (i * EdgePeekingCardStack.cardStepX),
-                    startBase.top + insetY,
-                    EdgePeekingCardStack.cardWidth,
-                    startBase.height - (insetY * 2),
+                  final pose = CardFlightCurves.interpolateCard(
+                    index: i,
+                    t: t,
+                    p1: p1,
+                    entryShiftX: entryShiftX,
+                    startBase: bounds.startBase,
+                    accountRects: _accountRects,
+                    fallbackCardLeft: bounds.fallbackCardLeft,
+                    fallbackCardW: bounds.fallbackCardW,
+                    fallbackTop0: bounds.fallbackTop0,
                   );
-
-                  // Frame 2: Full-width cards stacked vertically (28dp vertical step).
-                  final stackScale = 1.0 - (i * 0.035);
-                  final stackW = targetRect.width * stackScale;
-                  final frame2Rect = Rect.fromLTWH(
-                    targetRect.left + ((targetRect.width - stackW) / 2),
-                    slot0Top + (i * 28.0),
-                    stackW,
-                    targetRect.height,
-                  );
-
-                  // Frame 3: Smooth downward unfold into exact Accounts slots.
-                  final p2 = Interval(
-                    i == 0 ? 0.40 : (i == 1 ? 0.42 : 0.48),
-                    i == 0 ? 0.72 : (i == 1 ? 0.90 : 1.00),
-                    curve: NoeMotion.morphCurve,
-                  ).transform(t);
-
-                  final rect12 = Rect.lerp(frame1Rect, frame2Rect, p1) ?? frame2Rect;
-                  final curRect = Rect.lerp(rect12, targetRect, p2) ?? targetRect;
-                  final radius = lerpDouble(
-                        EdgePeekingCardStack.cardRadius,
-                        NoeRadii.institutionCard,
-                        p1,
-                      ) ??
-                      NoeRadii.institutionCard;
-
                   return Positioned.fromRect(
-                    rect: curRect,
-                    child: MorphingInstitutionCard(
-                      snap: snap,
-                      group: topGroups[i],
-                      radius: radius,
-                      targetWidth: targetRect.width,
-                      targetHeight: targetRect.height,
-                      contentOpacity: contentOpacity,
+                    rect: pose.rect,
+                    child: Opacity(
+                      opacity: deckOpacity.clamp(0.0, 1.0),
+                      child: MorphingInstitutionCard(
+                        snap: snap,
+                        group: topGroups[i],
+                        cardIndex: i,
+                        radius: pose.radius,
+                        targetWidth: pose.targetWidth,
+                        targetHeight: pose.targetHeight,
+                        contentOpacity: contentOpacity,
+                      ),
                     ),
                   );
                 }),

@@ -6,13 +6,19 @@ import 'package:noe/core/theme/noe_typography.dart';
 import 'package:noe/core/utils/currency_formatter.dart';
 import 'package:noe/presentation/analytics/widgets/cashflow_trend_card.dart';
 import 'package:noe/presentation/providers/analytics_calculator.dart';
+import 'package:noe/presentation/shared/noe_cascade_reveal.dart';
 import 'package:noe/presentation/shared/noe_state_views.dart';
 
-/// Seksi Grafik Doughnut Kategori + delegasi ke `CashflowTrendCard` (≤ 250 baris).
+/// Category Doughnut Chart + Cashflow Trend Card with element cascade support.
 final class AnalyticsChartsSection extends StatelessWidget {
-  const AnalyticsChartsSection({super.key, required this.viewData});
+  const AnalyticsChartsSection({
+    super.key,
+    required this.viewData,
+    this.revealTick = 0,
+  });
 
   final AnalyticsViewData viewData;
+  final int revealTick;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +30,10 @@ final class AnalyticsChartsSection extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        Container(
+        NoeCascadeReveal(
+          index: 4,
+          revealTick: revealTick,
+          child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -114,9 +123,14 @@ final class AnalyticsChartsSection extends StatelessWidget {
               ],
             ],
           ),
+          ),
         ),
         const SizedBox(height: 16),
-        CashflowTrendCard(buckets: viewData.trendBuckets),
+        NoeCascadeReveal(
+          index: 5,
+          revealTick: revealTick,
+          child: CashflowTrendCard(buckets: viewData.trendBuckets),
+        ),
       ],
     );
   }

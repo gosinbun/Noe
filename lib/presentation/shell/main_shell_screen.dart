@@ -14,11 +14,11 @@ import 'package:noe/presentation/providers/app_state_controller.dart';
 import 'package:noe/presentation/providers/noe_app_snapshot.dart';
 import 'package:noe/presentation/providers/repository_providers.dart';
 import 'package:noe/presentation/shell/widgets/floating_capsule_nav.dart';
-import 'package:noe/presentation/shell/widgets/home_to_accounts_overlay.dart';
+import 'package:noe/presentation/shell/widgets/shell_transition_layer.dart';
 
-/// Main shell host for 4 tabs (`Analytics` | `Home` | `Accounts` | `Settings`).
-/// Hosts the true Home -> Accounts shared-element card continuity overlay above the
-/// shell branches and below the floating pill navbar.
+/// Main shell host for 4 tabs (`Analytics` | `Home` | `Accounts` | `Settings`)
+/// with choreographed transitions: Home<->Accounts card flight, Home<->Analytics
+/// top-down slow reveal, and Settings circular ripple reveal.
 final class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key, required this.navigationShell});
 
@@ -31,6 +31,7 @@ final class MainShellScreen extends ConsumerStatefulWidget {
 class _MainShellScreenState extends ConsumerState<MainShellScreen>
     with WidgetsBindingObserver {
   Timer? _idleTimer;
+  final ValueNotifier<double> _settingsRippleProgress = ValueNotifier<double>(0.0);
 
   @override
   void initState() {
@@ -41,6 +42,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
   @override
   void dispose() {
     _idleTimer?.cancel();
+    _settingsRippleProgress.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -109,6 +111,10 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
 
   bool _onScrollNotification(ScrollNotification notification) {
     if (notification.metrics.axis != Axis.vertical) return false;
+    if (ref.read(cardContinuityProvider).active ||
+        ref.read(settingsRevealProvider).active) {
+      return false;
+    }
     final navCtrl = ref.read(navVisibleProvider.notifier);
 
     if (notification is ScrollStartNotification ||
@@ -130,30 +136,61 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
   void _onSelectTab(int index) {
     _idleTimer?.cancel();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    final prev = widget.navigationShell.currentIndex;
+    final continuity = ref.read(cardContinuityProvider);
+    final prev = continuity.active
+        ? (continuity.reverse ? 1 : 2)
+        : widget.navigationShell.currentIndex;
+    ref.read(cardContinuityProvider.notifier).finish();
+    ref.read(settingsRevealProvider.notifier).finish();
+    _settingsRippleProgress.value = 0.0;
     ref.read(navVisibleProvider.notifier).setVisible(true);
+    final animationsEnabled = !MediaQuery.disableAnimationsOf(context);
+    final mq = MediaQuery.of(context);
+    final screenH = mq.size.height;
+    final safeTop = mq.padding.top;
 
-    // Home -> Accounts: launch seamless shared-element card flight directly off Home!
-    if (prev == 1 && index == 2 && !MediaQuery.disableAnimationsOf(context)) {
-      final screenH = MediaQuery.sizeOf(context).height;
-      final rawRect = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.homePeekKey);
-      final visibleRect =
-          (rawRect != null && rawRect.bottom > 40 && rawRect.top < screenH - 60)
-              ? rawRect
-              : null;
-      ref.read(cardContinuityProvider.notifier).startFromHome(
-            sourceRect: visibleRect,
-          );
+    // Home <-> Analytics: element-by-element top-to-bottom cascade reveal.
+    if (animationsEnabled && prev == 1 && index == 0) {
+      ref.read(analyticsRevealTickProvider.notifier).trigger();
+      widget.navigationShell.goBranch(0, initialLocation: false);
+      return;
+    }
+    if (animationsEnabled && prev == 0 && index == 1) {
+      ref.read(homeRevealTickProvider.notifier).trigger();
+      widget.navigationShell.goBranch(1, initialLocation: false);
+      return;
+    }
+
+    if (prev == 1 && index == 2 && animationsEnabled) {
+      final raw = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.homePeekKey);
+      final visible = !continuity.active && NoeShellScrollHooks.homeOffset < 24 &&
+          raw != null && raw.top >= safeTop - 4 && raw.bottom <= screenH - 40;
+      ref.read(cardContinuityProvider.notifier).startFromHome(sourceRect: visible ? raw : null);
+      return;
+    }
+
+    if (prev == 2 && index == 1 && animationsEnabled) {
+      final rects = List<Rect?>.generate(
+        3,
+        (i) => NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.accountSlotKeys[i]),
+      );
+      final first = rects[0];
+      final live = !continuity.active && NoeShellScrollHooks.accountsOffset < 32 &&
+          first != null && first.top >= safeTop - 16 && first.top < screenH * 0.65;
+      ref.read(cardContinuityProvider.notifier).startToHome(accountRects: live ? rects : null);
+      return;
+    }
+
+    if (index == 3 && prev != 3 && animationsEnabled) {
+      final btnRect = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.settingsButtonKey);
+      ref.read(settingsRevealProvider.notifier).start(origin: btnRect?.center);
       return;
     }
 
     if (index == 2 && prev != 2) {
       ref.read(accountsMorphTickProvider.notifier).triggerMorph();
     }
-    widget.navigationShell.goBranch(
-      index,
-      initialLocation: index == prev,
-    );
+    widget.navigationShell.goBranch(index, initialLocation: index == prev);
   }
 
   @override
@@ -162,37 +199,37 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     final navVisible = ref.watch(navVisibleProvider);
     final isLocked = ref.watch(appLockProvider);
     final continuity = ref.watch(cardContinuityProvider);
-    final displayNavIndex =
-        continuity.active ? 2 : widget.navigationShell.currentIndex;
+    final settingsReveal = ref.watch(settingsRevealProvider);
+    final displayNavIndex = settingsReveal.active
+        ? 3
+        : (continuity.active
+            ? (continuity.reverse ? 1 : 2)
+            : widget.navigationShell.currentIndex);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.dark.bgCanvas,
       body: Stack(
         children: <Widget>[
-          SafeArea(
-            top: true,
-            bottom: false,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScrollNotification,
-              child: widget.navigationShell,
+          ShellDepthPushHost(
+            progressListenable: _settingsRippleProgress,
+            child: SafeArea(
+              top: true,
+              bottom: false,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScrollNotification,
+                child: widget.navigationShell,
+              ),
             ),
           ),
-          if (continuity.active)
-            HomeToAccountsOverlay(
-              key: ValueKey<int>(continuity.flightId),
-              sourceRect: continuity.sourceRect,
-              onSwitchToAccountsBranch: () {
-                if (mounted) {
-                  widget.navigationShell.goBranch(2, initialLocation: false);
-                }
-              },
-              onCompleted: () {
-                if (mounted) {
-                  ref.read(cardContinuityProvider.notifier).finish();
-                }
-              },
-            ),
+          ShellTransitionLayer(
+            settingsRippleProgress: _settingsRippleProgress,
+            onGoBranch: (idx) {
+              if (mounted) {
+                widget.navigationShell.goBranch(idx, initialLocation: false);
+              }
+            },
+          ),
           FloatingCapsuleNavBar(
             currentIndex: displayNavIndex,
             isVisible: navVisible,

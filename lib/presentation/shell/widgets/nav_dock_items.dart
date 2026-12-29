@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:noe/core/theme/noe_dimensions.dart';
 import 'package:noe/core/theme/noe_theme_tokens.dart';
+import 'package:noe/presentation/providers/app_state_controller.dart';
 
 /// Individual icon slot inside the left 3-tab floating pill capsule.
 final class DockTabSlot extends StatelessWidget {
@@ -88,6 +89,7 @@ final class SeparatedSettingsCircle extends StatelessWidget {
         selected: isActive,
         label: 'Settings',
         child: Container(
+          key: NoeCardAnchorKeys.settingsButtonKey,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: tokens.dark.navCapsule,

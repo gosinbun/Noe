@@ -11,6 +11,7 @@ import 'package:noe/presentation/providers/analytics_controller.dart';
 import 'package:noe/presentation/providers/app_mutations_controller.dart';
 import 'package:noe/presentation/providers/app_state_controller.dart';
 import 'package:noe/presentation/providers/noe_app_snapshot.dart';
+import 'package:noe/presentation/shared/noe_cascade_reveal.dart';
 import 'package:noe/presentation/shared/noe_responsive_frame.dart';
 import 'package:noe/presentation/shared/noe_state_views.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
@@ -26,6 +27,7 @@ final class AnalyticsScreen extends ConsumerWidget {
     final appState = ref.watch(appStateProvider);
     final viewData = ref.watch(analyticsViewDataProvider);
     final selectedPeriod = ref.watch(analyticsPeriodProvider);
+    final revealTick = ref.watch(analyticsRevealTickProvider);
     final bottomSpacer =
         NoeSpacing.bottomNavSafeSpacer + MediaQuery.viewPaddingOf(context).bottom;
 
@@ -68,6 +70,7 @@ final class AnalyticsScreen extends ConsumerWidget {
             children: <Widget>[
               AnalyticsKpiHeader(
                 selectedPeriod: selectedPeriod,
+                revealTick: revealTick,
                 onSelectPeriod: ref.read(analyticsPeriodProvider.notifier).select,
                 expenseIdr: payload.expenseIdr,
                 incomeIdr: payload.incomeIdr,
@@ -75,32 +78,40 @@ final class AnalyticsScreen extends ConsumerWidget {
                 transferIdr: payload.internalTransfersExcludedIdr,
               ),
               const SizedBox(height: 16),
-              GeminiSummaryCard(viewData: viewData),
+              AnalyticsChartsSection(viewData: viewData, revealTick: revealTick),
               const SizedBox(height: 16),
-              AnalyticsChartsSection(viewData: viewData),
+              NoeCascadeReveal(
+                index: 6,
+                revealTick: revealTick,
+                child: GeminiSummaryCard(viewData: viewData),
+              ),
               const SizedBox(height: 16),
-              TransferHistorySection(
-                transfers: viewData.transfers,
-                snapshot: snap,
-                onEditTransfer: (tx) {
-                  showModalBottomSheet<void>(
-                    context: context,
-                    useRootNavigator: true,
-                    isScrollControlled: true,
-                    builder: (_) => TransactionFormSheet(
-                      snapshot: snap,
-                      editTransaction: tx,
-                    ),
-                  );
-                },
-                onDeleteTransfer: (tx) async {
-                  final res = await ref
-                      .read(appMutationsProvider)
-                      .deleteTransaction(tx.id);
-                  if (context.mounted) {
-                    showNoeFeedback(context, res.message, isError: !res.success);
-                  }
-                },
+              NoeCascadeReveal(
+                index: 7,
+                revealTick: revealTick,
+                child: TransferHistorySection(
+                  transfers: viewData.transfers,
+                  snapshot: snap,
+                  onEditTransfer: (tx) {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      useRootNavigator: true,
+                      isScrollControlled: true,
+                      builder: (_) => TransactionFormSheet(
+                        snapshot: snap,
+                        editTransaction: tx,
+                      ),
+                    );
+                  },
+                  onDeleteTransfer: (tx) async {
+                    final res = await ref
+                        .read(appMutationsProvider)
+                        .deleteTransaction(tx.id);
+                    if (context.mounted) {
+                      showNoeFeedback(context, res.message, isError: !res.success);
+                    }
+                  },
+                ),
               ),
             ],
           );

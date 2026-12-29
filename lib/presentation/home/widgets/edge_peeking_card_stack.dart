@@ -4,10 +4,11 @@ import 'package:noe/core/theme/noe_dimensions.dart';
 import 'package:noe/core/theme/noe_theme_tokens.dart';
 import 'package:noe/domain/entities/account_models.dart';
 import 'package:noe/presentation/providers/app_state_controller.dart';
+import 'package:noe/presentation/shared/noe_institution_logo.dart';
 
-/// Compact landscape-ratio stacked bank cards flush to the right edge of Home Hero.
-/// Shares `NoeCardAnchorKeys.homePeekKey` and hides itself during the live
-/// Home -> Accounts continuity flight for a zero-duplicate handoff.
+/// Compact stacked bank cards flush to the right edge of Home Hero, each branded
+/// with its official institution logo (front pill + peeking vertical spines).
+/// Shares `NoeCardAnchorKeys.homePeekKey` for zero-duplicate Home <-> Accounts handoff.
 final class EdgePeekingCardStack extends ConsumerStatefulWidget {
   const EdgePeekingCardStack({
     super.key,
@@ -15,8 +16,8 @@ final class EdgePeekingCardStack extends ConsumerStatefulWidget {
     required this.onTap,
   });
 
-  static const double cardWidth = 64;
-  static const double cardStepX = 15;
+  static const double cardWidth = 68;
+  static const double cardStepX = 17;
   static const double deckHeight = 108;
   static const double cardStepY = 4;
   static const double cardRadius = 16;
@@ -42,8 +43,8 @@ class _EdgePeekingCardStackState extends ConsumerState<EdgePeekingCardStack> {
         ? slices.map((g) => tokens.brandForHex(g.colorHex).surface).toList()
         : <Color>[
             tokens.brandForHex('#FDE047').surface,
-            tokens.brandForHex('#38B6FF').surface,
             tokens.brandForHex('#2DF0B5').surface,
+            tokens.brandForHex('#38B6FF').surface,
           ];
 
     final count = colors.length;
@@ -73,6 +74,7 @@ class _EdgePeekingCardStackState extends ConsumerState<EdgePeekingCardStack> {
                   final baseLeft = i * EdgePeekingCardStack.cardStepX;
                   final pressShift = _pressed ? -(i * 2.5) : 0.0;
                   final verticalInset = i * EdgePeekingCardStack.cardStepY;
+                  final group = i < slices.length ? slices[i] : null;
                   return AnimatedPositioned(
                     duration: duration,
                     curve: NoeMotion.morphCurve,
@@ -93,6 +95,14 @@ class _EdgePeekingCardStackState extends ConsumerState<EdgePeekingCardStack> {
                             offset: const Offset(0, 4),
                           ),
                         ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          EdgePeekingCardStack.cardRadius,
+                        ),
+                        child: group != null
+                            ? HomeMiniCardFace(group: group, cardIndex: i)
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   );

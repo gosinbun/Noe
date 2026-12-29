@@ -9,12 +9,18 @@ import 'package:noe/presentation/providers/noe_app_snapshot.dart';
 import 'package:noe/presentation/providers/repository_providers.dart';
 import 'package:noe/presentation/shared/noe_state_views.dart';
 import 'package:noe/presentation/shared/noe_touch_widgets.dart';
+import 'package:noe/presentation/shell/widgets/settings_reveal_overlay.dart';
 
 /// Settings sub-tab 1: Android Listener Health & 11-institution allowlist.
 final class SettingsSourcesTab extends ConsumerWidget {
-  const SettingsSourcesTab({super.key, required this.snapshot});
+  const SettingsSourcesTab({
+    super.key,
+    required this.snapshot,
+    this.staggerEntrance = false,
+  });
 
   final NoeAppSnapshot snapshot;
+  final bool staggerEntrance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +31,10 @@ final class SettingsSourcesTab extends ConsumerWidget {
 
     return Column(
       children: <Widget>[
-        Material(
+        SettingsStaggerItem(
+          index: 2,
+          enabled: staggerEntrance,
+          child: Material(
           color: dark.bgElevated,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(NoeRadii.surfaceCard),
@@ -102,8 +111,12 @@ final class SettingsSourcesTab extends ConsumerWidget {
             ),
           ),
         ),
+        ),
         const SizedBox(height: 14),
-        Material(
+        SettingsStaggerItem(
+          index: 3,
+          enabled: staggerEntrance,
+          child: Material(
           color: dark.bgElevated,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(NoeRadii.surfaceCard),
@@ -174,6 +187,7 @@ final class SettingsSourcesTab extends ConsumerWidget {
               ],
             ),
           ),
+        ),
         ),
       ],
     );

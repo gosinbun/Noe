@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noe/app.dart';
+import 'package:noe/presentation/shell/widgets/home_to_accounts_overlay.dart';
 
 void main() {
   testWidgets('Noe renders official logo, sliding pill nav, aligned ledger, animated filter, root-nav sheet, Accounts, Analytics, Inbox, and Settings cleanly at 360dp', (
@@ -54,11 +55,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
-    // 5. Switch to Accounts Tab & verify toggle to all 11 independent institutions
+    // 5. Switch to Accounts Tab, verify reverse continuity back to Home, then re-enter Accounts
     await tester.tap(find.byTooltip('Accounts & Pockets'));
     await tester.pumpAndSettle();
     expect(find.text('Accounts'), findsOneWidget);
     expect(find.text('Bank Jago'), findsOneWidget);
+    await tester.tap(find.byTooltip('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transactions'), findsOneWidget);
+    await tester.tap(find.byTooltip('Accounts & Pockets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accounts'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Show all institutions (11)'),
       300,
@@ -73,13 +80,42 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
 
-    // 6. Switch to Analytics Tab & trigger AI summary
+    // 5b. Regression check: scrolled Accounts -> Home -> scrolled Home -> Accounts
+    // must ALWAYS launch HomeToAccountsOverlay (never skip animation) and reset target top.
+    await tester.tap(find.byTooltip('Home'));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.byType(HomeToAccountsOverlay), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Transactions'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -320));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Accounts & Pockets'));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.byType(HomeToAccountsOverlay), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Bank Jago'), findsOneWidget);
+
+    // 6. Switch to Analytics Tab: verify auto 00:00 Daily AI Recap below charts + subtle manual button + Analytics <-> Home cascade
     await tester.tap(find.byTooltip('Analytics & AI'));
     await tester.pumpAndSettle();
-    expect(find.text('Gemini AI Summarizer'), findsOneWidget);
-    await tester.tap(find.text('Generate AI Summary'));
+    expect(find.text('Spending by Category'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Daily AI Recap'), 300);
     await tester.pumpAndSettle();
-    expect(find.text('Local Cache Active'), findsOneWidget);
+    expect(find.text('Daily AI Recap'), findsOneWidget);
+    expect(find.text('Auto 00:00'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Summarize now'), 200);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Summarize now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auto 00:00'), findsOneWidget);
+    await tester.tap(find.byTooltip('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transactions'), findsOneWidget);
+    await tester.tap(find.byTooltip('Analytics & AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daily AI Recap'), findsOneWidget);
 
     // 7. Switch to separated circular Settings tab -> verify Security tab
     await tester.tap(find.byTooltip('Settings'));
@@ -102,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 9. Scroll Home back to top -> Tap top-right Bell -> verify Inbox Pending (FX) & Failed Parse tabs
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 260));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 500));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Open Inbox & Queue'));
