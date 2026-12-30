@@ -2,6 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noe/app.dart';
+import 'package:noe/data/stubs/stub_account_repository.dart';
+import 'package:noe/data/stubs/stub_ai_summary_repository.dart';
+import 'package:noe/data/stubs/stub_category_repository.dart';
+import 'package:noe/data/stubs/stub_csv_and_bridge_repository.dart';
+import 'package:noe/data/stubs/stub_datastore.dart';
+import 'package:noe/data/stubs/stub_settings_security_repository.dart';
+import 'package:noe/data/stubs/stub_source_rule_repository.dart';
+import 'package:noe/data/stubs/stub_transaction_repository.dart';
+import 'package:noe/presentation/providers/repository_providers.dart';
 import 'package:noe/presentation/shell/widgets/home_to_accounts_overlay.dart';
 
 void main() {
@@ -13,7 +22,24 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: NoeApp()));
+    final store = StubDatastore();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          syncStagingUseCaseProvider.overrideWithValue(null),
+          rebuildRulesSnapshotUseCaseProvider.overrideWithValue(null),
+          transactionRepositoryProvider.overrideWithValue(StubTransactionRepository(store)),
+          accountRepositoryProvider.overrideWithValue(StubAccountRepository(store)),
+          categoryRepositoryProvider.overrideWithValue(StubCategoryRepository(store)),
+          sourceRuleRepositoryProvider.overrideWithValue(StubSourceRuleRepository(store)),
+          settingsSecurityRepositoryProvider.overrideWithValue(StubSettingsSecurityRepository(store)),
+          aiSummaryRepositoryProvider.overrideWithValue(StubAiSummaryRepository(store)),
+          csvExportRepositoryProvider.overrideWithValue(StubCsvExportRepository(store)),
+          nativeBridgeRepositoryProvider.overrideWithValue(StubNativeBridgeRepository(store)),
+        ],
+        child: const NoeApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // 1. Home checks: official Noe logo, clean Income/Transfers (no +/⇄ prefixes), inline search (no search button), circular ! bubble

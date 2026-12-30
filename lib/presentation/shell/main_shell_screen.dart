@@ -7,18 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:noe/core/state/ui_state.dart';
 import 'package:noe/core/theme/noe_dimensions.dart';
 import 'package:noe/core/theme/noe_theme_tokens.dart';
+import 'package:noe/domain/entities/native_bridge_models.dart';
 import 'package:noe/presentation/modals/biometric_lock_overlay.dart';
-import 'package:noe/presentation/modals/large_amount_confirm_dialog.dart';
-import 'package:noe/presentation/modals/transaction_form_sheet.dart';
 import 'package:noe/presentation/providers/app_state_controller.dart';
 import 'package:noe/presentation/providers/noe_app_snapshot.dart';
 import 'package:noe/presentation/providers/repository_providers.dart';
 import 'package:noe/presentation/shell/widgets/floating_capsule_nav.dart';
+import 'package:noe/presentation/shell/widgets/shell_intent_coordinator.dart';
 import 'package:noe/presentation/shell/widgets/shell_transition_layer.dart';
 
 /// Main shell host for 4 tabs (`Analytics` | `Home` | `Accounts` | `Settings`)
-/// with choreographed transitions: Home<->Accounts card flight, Home<->Analytics
-/// top-down slow reveal, and Settings circular ripple reveal.
+/// with live Kotlin EventChannel listener, BiometricLockGate, and transitions.
 final class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({super.key, required this.navigationShell});
 
@@ -31,17 +30,33 @@ final class MainShellScreen extends ConsumerStatefulWidget {
 class _MainShellScreenState extends ConsumerState<MainShellScreen>
     with WidgetsBindingObserver {
   Timer? _idleTimer;
+  StreamSubscription<StagingStreamEvent>? _stagingSub;
   final ValueNotifier<double> _settingsRippleProgress = ValueNotifier<double>(0.0);
+  bool _initialGateChecked = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _stagingSub = ref
+        .read(nativeBridgeRepositoryProvider)
+        .watchStagingEvents()
+        .listen(
+          (event) {
+            if (!mounted) return;
+            if (event.eventType == 'staging_inserted' ||
+                event.eventType == 'listener_health_changed') {
+              unawaited(ref.read(appStateProvider.notifier).reload());
+            }
+          },
+          onError: (_) {},
+        );
   }
 
   @override
   void dispose() {
     _idleTimer?.cancel();
+    _stagingSub?.cancel();
     _settingsRippleProgress.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -59,54 +74,14 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     } else if (state == AppLifecycleState.resumed) {
       ref.read(appLockProvider.notifier).onAppResumed(lockEnabled: lockEnabled);
       if (!ref.read(appLockProvider)) {
-        Future<void>.microtask(_handlePostAuthIntents);
+        Future<void>.microtask(_runPostAuthIntents);
       }
     }
   }
 
-  Future<void> _handlePostAuthIntents() async {
-    final res = await ref.read(nativeBridgeRepositoryProvider).consumeLaunchIntent();
-    final intent = res.data;
+  Future<void> _runPostAuthIntents() async {
     if (!mounted) return;
-    if (intent != null && intent.hasAction) {
-      if (intent.action == 'open_failed_parse') {
-        final sid = intent.stagingId;
-        unawaited(
-          context.push(
-            sid != null ? '/inbox?tab=failed&stagingId=$sid' : '/inbox?tab=failed',
-          ),
-        );
-        return;
-      }
-      if (intent.action == 'open_listener_settings') {
-        context.go('/settings?section=sources');
-        return;
-      }
-    }
-    final appState = ref.read(appStateProvider);
-    if (appState is UiData<NoeAppSnapshot> &&
-        appState.value.pendingConfirmations.isNotEmpty) {
-      final firstPending = appState.value.pendingConfirmations.first;
-      await showDialog<void>(
-        context: context,
-        useRootNavigator: true,
-        builder: (ctx) => LargeAmountConfirmDialog(
-          transaction: firstPending,
-          snapshot: appState.value,
-          onEditRequested: () {
-            showModalBottomSheet<void>(
-              context: context,
-              useRootNavigator: true,
-              isScrollControlled: true,
-              builder: (_) => TransactionFormSheet(
-                snapshot: appState.value,
-                editTransaction: firstPending,
-              ),
-            );
-          },
-        ),
-      );
-    }
+    await ShellIntentCoordinator.handlePostAuthIntents(context: context, ref: ref);
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
@@ -116,7 +91,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       return false;
     }
     final navCtrl = ref.read(navVisibleProvider.notifier);
-
     if (notification is ScrollStartNotification ||
         (notification is ScrollUpdateNotification &&
             (notification.scrollDelta?.abs() ?? 0) > 0.5) ||
@@ -149,7 +123,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     final screenH = mq.size.height;
     final safeTop = mq.padding.top;
 
-    // Home <-> Analytics: element-by-element top-to-bottom cascade reveal.
     if (animationsEnabled && prev == 1 && index == 0) {
       ref.read(analyticsRevealTickProvider.notifier).trigger();
       widget.navigationShell.goBranch(0, initialLocation: false);
@@ -160,7 +133,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       widget.navigationShell.goBranch(1, initialLocation: false);
       return;
     }
-
     if (prev == 1 && index == 2 && animationsEnabled) {
       final raw = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.homePeekKey);
       final visible = !continuity.active && NoeShellScrollHooks.homeOffset < 24 &&
@@ -168,7 +140,6 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       ref.read(cardContinuityProvider.notifier).startFromHome(sourceRect: visible ? raw : null);
       return;
     }
-
     if (prev == 2 && index == 1 && animationsEnabled) {
       final rects = List<Rect?>.generate(
         3,
@@ -180,13 +151,11 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
       ref.read(cardContinuityProvider.notifier).startToHome(accountRects: live ? rects : null);
       return;
     }
-
     if (index == 3 && prev != 3 && animationsEnabled) {
       final btnRect = NoeCardAnchorKeys.captureRect(NoeCardAnchorKeys.settingsButtonKey);
       ref.read(settingsRevealProvider.notifier).start(origin: btnRect?.center);
       return;
     }
-
     if (index == 2 && prev != 2) {
       ref.read(accountsMorphTickProvider.notifier).triggerMorph();
     }
@@ -200,6 +169,19 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
     final isLocked = ref.watch(appLockProvider);
     final continuity = ref.watch(cardContinuityProvider);
     final settingsReveal = ref.watch(settingsRevealProvider);
+
+    ref.listen<UiState<NoeAppSnapshot>>(appStateProvider, (_, next) {
+      if (_initialGateChecked || next is! UiData<NoeAppSnapshot>) return;
+      _initialGateChecked = true;
+      if (!next.value.settings.onboardingCompleted) return;
+      if (ref.read(syncStagingUseCaseProvider) == null) return;
+      if (next.value.settings.biometricLockEnabled) {
+        ref.read(appLockProvider.notifier).lockNow();
+      } else {
+        Future<void>.microtask(_runPostAuthIntents);
+      }
+    });
+
     final displayNavIndex = settingsReveal.active
         ? 3
         : (continuity.active
@@ -236,7 +218,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen>
             onSelectTab: _onSelectTab,
           ),
           if (isLocked)
-            BiometricLockOverlay(onUnlocked: _handlePostAuthIntents),
+            BiometricLockOverlay(onUnlocked: _runPostAuthIntents),
         ],
       ),
     );

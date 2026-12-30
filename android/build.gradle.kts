@@ -1,3 +1,5 @@
+import java.io.File
+
 allprojects {
     repositories {
         google()
@@ -12,8 +14,13 @@ val newBuildDir: Directory =
 rootProject.layout.buildDirectory.value(newBuildDir)
 
 subprojects {
-    val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
-    project.layout.buildDirectory.value(newSubprojectBuildDir)
+    val sameRoot = project.projectDir.toPath().root == newBuildDir.asFile.toPath().root
+    if (sameRoot) {
+        project.layout.buildDirectory.value(newBuildDir.dir(project.name))
+    } else {
+        val tempRoot = File(System.getProperty("java.io.tmpdir"), "noe-gradle-build")
+        project.layout.buildDirectory.set(File(tempRoot, project.name))
+    }
 }
 subprojects {
     project.evaluationDependsOn(":app")

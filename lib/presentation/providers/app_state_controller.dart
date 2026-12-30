@@ -6,17 +6,19 @@ import 'package:noe/presentation/providers/repository_providers.dart';
 export 'package:noe/presentation/providers/ui_shell_controllers.dart';
 
 /// Main reactive app state controller (`UiState<NoeAppSnapshot>`, ≤ 200 lines).
+/// Drains pending Kotlin `parsed_ready` notifications & syncs initial `rules_snapshot.json`.
 final NotifierProvider<AppStateController, UiState<NoeAppSnapshot>>
 appStateProvider = NotifierProvider<AppStateController, UiState<NoeAppSnapshot>>(
   AppStateController.new,
 );
 
 final class AppStateController extends Notifier<UiState<NoeAppSnapshot>> {
-  DateTime _selectedMonth = DateTime(2026, 12);
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   HomeTxFilter _txFilter = HomeTxFilter.all;
   String _searchQuery = '';
   String? _accountFilterId;
   bool _showAllInstitutions = false;
+  bool _snapshotSyncedOnce = false;
 
   @override
   UiState<NoeAppSnapshot> build() {
@@ -27,6 +29,15 @@ final class AppStateController extends Notifier<UiState<NoeAppSnapshot>> {
   Future<void> reload() async {
     final hasPrev = state is UiData<NoeAppSnapshot>;
     if (!hasPrev) state = const UiLoading<NoeAppSnapshot>();
+
+    final syncUseCase = ref.read(syncStagingUseCaseProvider);
+    if (syncUseCase != null) {
+      await syncUseCase.execute();
+    }
+    if (!_snapshotSyncedOnce) {
+      _snapshotSyncedOnce = true;
+      await ref.read(rebuildRulesSnapshotUseCaseProvider)?.execute();
+    }
 
     final txRepo = ref.read(transactionRepositoryProvider);
     final accRepo = ref.read(accountRepositoryProvider);
